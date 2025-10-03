@@ -1,0 +1,97 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > LikeRepo</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.coms309.roundtrip.likes</a>
+</div>
+
+<h1>Coverage Summary for Class: LikeRepo (com.coms309.roundtrip.likes)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">LikeRepo</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.coms309.roundtrip.likes;
+&nbsp;
+&nbsp;import com.coms309.roundtrip.albums.Albums;
+&nbsp;import com.coms309.roundtrip.likes.Likes;
+&nbsp;import com.coms309.roundtrip.songs.Songs;
+&nbsp;import com.coms309.roundtrip.user.User;
+&nbsp;import org.springframework.data.jpa.repository.JpaRepository;
+&nbsp;import org.springframework.data.jpa.repository.Query;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;public interface LikeRepo extends JpaRepository&lt;Likes, Long&gt; {
+&nbsp;
+&nbsp;    /**
+&nbsp;     *
+&nbsp;     * @param user_id
+&nbsp;     * @param song_id
+&nbsp;     * @return
+&nbsp;     */
+&nbsp;    Optional&lt;Likes&gt; findByUserIdAndSongId(User user_id, Songs song_id);
+&nbsp;
+&nbsp;
+&nbsp;    // Method to find likes by user for songs by a specific artist
+&nbsp;     @Query(&quot;SELECT l FROM Likes l WHERE l.userId = :user AND l.songId.artistId = :artist&quot;)
+&nbsp;     List&lt;Likes&gt; findByUserAndArtist(User user, User artist);
+&nbsp;
+&nbsp;    List&lt;Likes&gt; findByUserId(User user);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2024-12-04 16:48</div>
+</div>
+</body>
+</html>

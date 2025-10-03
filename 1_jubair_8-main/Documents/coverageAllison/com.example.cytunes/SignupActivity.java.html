@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SignupActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.cytunes</a> &gt; <span class="el_source">SignupActivity.java</span></div><h1>SignupActivity.java</h1><pre class="source lang-java linenums">package com.example.cytunes;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.android.volley.Request;
+import com.android.volley.RequestQueue;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.Volley;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Signup Activity to create a user account.
+ *
+ * @author Jordan Rios
+ */
+<span class="nc" id="L29">public class SignupActivity extends AppCompatActivity {</span>
+
+    private RequestQueue requestQueue;
+    private EditText firstnameEditText;
+    private EditText lastnameEditText;
+    private EditText emailEditText;  // define username edittext variable
+    private EditText usernameEditText;
+    private EditText passwordEditText;  // define password edittext variable
+    private EditText confirmEditText;   // define confirm edittext variable
+    private Button loginButton;         // define login button variable
+    private Button signupButton;        // define signup button variable
+    private TextView testResponse;
+    private String URL;
+
+
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L47">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L48">        setContentView(R.layout.activity_signup);</span>
+
+<span class="nc" id="L50">        requestQueue = Volley.newRequestQueue(this);</span>
+
+        //URL = &quot;https://afec2dae-e157-4bfd-955d-dc27b4869bed.mock.pstmn.io&quot;;
+<span class="nc" id="L53">        URL = &quot;http://coms-3090-011.class.las.iastate.edu:8080&quot;;</span>
+
+        /* initialize UI elements */
+<span class="nc" id="L56">        firstnameEditText = findViewById(R.id.signup_firstname_edt);</span>
+<span class="nc" id="L57">        lastnameEditText = findViewById(R.id.signup_lastname_edt);</span>
+<span class="nc" id="L58">        usernameEditText = findViewById(R.id.signup_username_edt);</span>
+<span class="nc" id="L59">        emailEditText = findViewById(R.id.signup_email_edt); // link to username edtext in the Signup activity XML</span>
+<span class="nc" id="L60">        passwordEditText = findViewById(R.id.signup_password_edt);  // link to password edtext in the Signup activity XML</span>
+<span class="nc" id="L61">        confirmEditText = findViewById(R.id.signup_confirm_edt);    // link to confirm edtext in the Signup activity XML</span>
+<span class="nc" id="L62">        loginButton = findViewById(R.id.signup_login_btn);    // link to login button in the Signup activity XML</span>
+<span class="nc" id="L63">        signupButton = findViewById(R.id.signup_signup_btn);  // link to signup button in the Signup activity XML</span>
+<span class="nc" id="L64">        testResponse = findViewById(R.id.signup_testResponse);</span>
+
+        /* click listener on login button pressed */
+<span class="nc" id="L67">        loginButton.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View v) {
+
+                /* when login button is pressed, use intent to switch to Profile Activity */
+<span class="nc" id="L72">                Intent intent = new Intent(SignupActivity.this, HomeActivity.class);</span>
+<span class="nc" id="L73">                startActivity(intent);  // go to LoginActivity</span>
+<span class="nc" id="L74">            }</span>
+        });
+
+        /* click listener on signup button pressed */
+<span class="nc" id="L78">        signupButton.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View v) {
+
+                /* grab strings from user inputs */
+<span class="nc" id="L83">                String firstname = firstnameEditText.getText().toString();</span>
+<span class="nc" id="L84">                String lastname = lastnameEditText.getText().toString();</span>
+<span class="nc" id="L85">                String username = usernameEditText.getText().toString();</span>
+<span class="nc" id="L86">                String email = emailEditText.getText().toString();</span>
+<span class="nc" id="L87">                String password = passwordEditText.getText().toString();</span>
+<span class="nc" id="L88">                String confirm = confirmEditText.getText().toString();</span>
+
+<span class="nc bnc" id="L90" title="All 2 branches missed.">                if (password.equals(confirm)) {</span>
+<span class="nc" id="L91">                    Toast.makeText(getApplicationContext(), &quot;Signing up&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L92">                    JSONObject postData = new JSONObject();</span>
+                    try {
+<span class="nc" id="L94">                        postData.put(&quot;firstname&quot;, firstname);</span>
+<span class="nc" id="L95">                        postData.put(&quot;lastname&quot;, lastname);</span>
+<span class="nc" id="L96">                        postData.put(&quot;username&quot;, username);</span>
+<span class="nc" id="L97">                        postData.put(&quot;email&quot;, email);</span>
+<span class="nc" id="L98">                        postData.put(&quot;password&quot;, password);</span>
+<span class="nc" id="L99">                        postData.put(&quot;userRole&quot;, &quot;USER&quot;);</span>
+<span class="nc" id="L100">                    } catch (Exception e) {</span>
+<span class="nc" id="L101">                        e.printStackTrace();</span>
+<span class="nc" id="L102">                    }</span>
+<span class="nc" id="L103">                    makePostJsonObjReq(postData);</span>
+<span class="nc" id="L104">                } else {</span>
+<span class="nc" id="L105">                    Toast.makeText(getApplicationContext(), &quot;Password don't match&quot;, Toast.LENGTH_LONG).show();</span>
+                }
+<span class="nc" id="L107">            }</span>
+        });
+<span class="nc" id="L109">    }</span>
+
+    /**
+     * POST request for creating a user
+     * @param jsonRequest
+     * The user object to upload
+     */
+    private void makePostJsonObjReq(JSONObject jsonRequest) {
+<span class="nc" id="L117">        JsonObjectRequest jsonObjReq = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                URL+&quot;/users&quot;,
+                jsonRequest,
+<span class="nc" id="L121">                new Response.Listener&lt;JSONObject&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="nc" id="L124">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try {
+<span class="nc" id="L126">                            testResponse.setText(&quot;Response: &quot; + response.getString(&quot;message&quot;) +&quot;\nStatus: &quot;+ response.getString(&quot;status&quot;));</span>
+<span class="nc" id="L127">                        } catch (JSONException e) {</span>
+<span class="nc" id="L128">                            throw new RuntimeException(e);</span>
+<span class="nc" id="L129">                        }</span>
+<span class="nc" id="L130">                    }</span>
+                },
+<span class="nc" id="L132">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L135">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L136">                    }</span>
+                }
+<span class="nc" id="L138">        ) {</span>
+        };
+
+        // Adding request to request queue
+<span class="nc" id="L142">        requestQueue.add(jsonObjReq);</span>
+<span class="nc" id="L143">        Intent intent = new Intent(SignupActivity.this, ProfileActivity.class);</span>
+<span class="nc" id="L144">        startActivity(intent);</span>
+<span class="nc" id="L145">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

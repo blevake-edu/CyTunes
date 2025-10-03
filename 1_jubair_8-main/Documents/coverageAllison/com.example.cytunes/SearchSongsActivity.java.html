@@ -1,0 +1,672 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SearchSongsActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.cytunes</a> &gt; <span class="el_source">SearchSongsActivity.java</span></div><h1>SearchSongsActivity.java</h1><pre class="source lang-java linenums">package com.example.cytunes;
+
+import android.content.Intent;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.CompoundButton;
+import android.widget.ListView;
+import android.widget.SearchView;
+import android.widget.Spinner;
+import android.widget.Toast;
+import android.widget.ToggleButton;
+
+import androidx.activity.EdgeToEdge;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.android.volley.Request;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonArrayRequest;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+
+/**
+ * Activity that presents a search page to the user. They can filter
+ * by multiple categories, type into a search bar, scroll and select a
+ * song to be taken to the MusicPlayer.
+ * @author Allison Arnold
+ */
+<span class="fc" id="L40">public class SearchSongsActivity extends BaseActivity {</span>
+
+    /**
+     * Button that resets all the filter toggles and clears the scroll view.
+     */
+    private Button resetButton;
+
+    /**
+     * Toggles to filter by song title, artist name, genre, and album title.
+     */
+    private ToggleButton titleToggle, artistToggle, genreToggle, albumToggle;
+
+    /**
+     * Dropdown menus to filter by year and month.
+     */
+    private Spinner dateDropDown, dayDropDown;
+
+    /**
+     * Search bar the user can directly type in.
+     */
+    private SearchView searchBar;
+
+    /**
+     * View that holds the searchable list.
+     */
+    private ListView listView;
+
+    /**
+     * ArrayList that contains what is seen in the list view.
+     */
+    private ArrayList arrayList;
+
+    /**
+     * Adapter that manages the array list.
+     */
+    private ArrayAdapter adapter;
+
+    /**
+     * URL to connect to server, specifically for songs.
+     */
+    private final static String allsongsurl = &quot;http://coms-3090-011.class.las.iastate.edu:8080/songs&quot;;
+
+    /**
+     * URL to connect to server.
+     */
+    private final static String URL = &quot;http://coms-3090-011.class.las.iastate.edu:8080&quot;;
+
+    /**
+     * Required onCreate method. Contains assignments, setting the ArrayList, managing the
+     * toggles and view.
+     * @param savedInstanceState
+     */
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L94">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L95">        EdgeToEdge.enable(this);</span>
+<span class="fc" id="L96">        setContentView(R.layout.activity_search_songs);</span>
+<span class="fc" id="L97">        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.search_songs), (v, insets) -&gt; {</span>
+<span class="fc" id="L98">            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());</span>
+<span class="fc" id="L99">            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);</span>
+<span class="fc" id="L100">            return insets;</span>
+        });
+
+        /* Include the bottom navigation buttons */
+<span class="fc" id="L104">        this.homeNavButton = findViewById(R.id.home_btn);</span>
+<span class="fc" id="L105">        this.searchNavButton = findViewById(R.id.search_btn);</span>
+<span class="fc" id="L106">        this.libraryNavButton = findViewById(R.id.userLibrary_btn);</span>
+
+<span class="pc" id="L108">        this.homeNavButton.setOnClickListener(v -&gt; navigateTo(HomeActivity.class));</span>
+<span class="pc" id="L109">        this.searchNavButton.setOnClickListener(v -&gt; navigateTo(SearchSongsActivity.class));</span>
+<span class="pc" id="L110">        this.libraryNavButton.setOnClickListener(v -&gt; navigateTo(UserLibraryActivity.class));</span>
+
+        /* Assignments */
+<span class="fc" id="L113">        searchBar = findViewById(R.id.searchSongsBar);</span>
+<span class="fc" id="L114">        listView = findViewById(R.id.listViewTester);</span>
+<span class="fc" id="L115">        albumToggle = findViewById(R.id.albumToggle);</span>
+<span class="fc" id="L116">        genreToggle = findViewById(R.id.genreToggle);</span>
+<span class="fc" id="L117">        titleToggle = findViewById(R.id.titleToggle);</span>
+<span class="fc" id="L118">        artistToggle = findViewById(R.id.artistToggle);</span>
+<span class="fc" id="L119">        dateDropDown = findViewById(R.id.dateDropdown);</span>
+<span class="fc" id="L120">        dayDropDown = findViewById(R.id.dayDropdown);</span>
+<span class="fc" id="L121">        resetButton = findViewById(R.id.resetButton);</span>
+
+        /* Create a list of items for the year spinner */
+<span class="fc" id="L124">        String[] items = new String[]{&quot;2000&quot;, &quot;2005&quot;, &quot;2010&quot;, &quot;2015&quot;, &quot;2020&quot;, &quot;2024&quot;};</span>
+<span class="fc" id="L125">        ArrayAdapter&lt;String&gt; dateAdapter = new ArrayAdapter&lt;&gt;(this, android.R.layout.simple_spinner_dropdown_item, items);</span>
+<span class="fc" id="L126">        dateDropDown.setAdapter(dateAdapter);</span>
+
+        /* Selecting a year reorganizes the view by that year */
+<span class="fc" id="L129">        dateDropDown.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {</span>
+            @Override
+            public void onItemSelected(AdapterView&lt;?&gt; adapterView, View view, int i, long l) {
+<span class="fc" id="L132">                int selectedItem = Integer.parseInt(items[i]);</span>
+<span class="fc" id="L133">                getSongsByDate(selectedItem);</span>
+<span class="fc" id="L134">            }</span>
+
+            @Override
+            public void onNothingSelected(AdapterView&lt;?&gt; adapterView) {
+
+<span class="nc" id="L139">            }</span>
+        });
+
+        /* Create a list of items for the month spinner */
+<span class="fc" id="L143">        String[] monthItems = new String[]{&quot;1&quot;, &quot;2&quot;, &quot;3&quot;, &quot;4&quot;, &quot;5&quot;, &quot;6&quot;, &quot;7&quot;, &quot;8&quot;, &quot;9&quot;, &quot;10&quot;, &quot;11&quot;, &quot;12&quot;};</span>
+<span class="fc" id="L144">        ArrayAdapter&lt;String&gt; monthAdapter = new ArrayAdapter&lt;&gt;(this, android.R.layout.simple_spinner_dropdown_item, monthItems);</span>
+<span class="fc" id="L145">        dayDropDown.setAdapter(monthAdapter);</span>
+
+        /* Selecting a month reorganizes the view by that month */
+<span class="fc" id="L148">        dayDropDown.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {</span>
+            @Override
+            public void onItemSelected(AdapterView&lt;?&gt; adapterView, View view, int i, long l) {
+<span class="fc" id="L151">                int selectedItem = Integer.parseInt(monthItems[i]);</span>
+<span class="fc" id="L152">                getSongsByMonth(selectedItem);</span>
+<span class="fc" id="L153">            }</span>
+
+            @Override
+            public void onNothingSelected(AdapterView&lt;?&gt; adapterView) {
+
+<span class="nc" id="L158">            }</span>
+        });
+
+        /* Prepare the array list, adapter, and list view */
+<span class="fc" id="L162">        arrayList = new ArrayList();</span>
+<span class="fc" id="L163">        adapter = new ArrayAdapter&lt;&gt;(getApplicationContext(), android.R.layout.simple_list_item_1, arrayList);</span>
+<span class="fc" id="L164">        listView.setAdapter(adapter);</span>
+
+        /* Completely resets the search page to fresh by
+        *  clearing the arraylist, updating listview, setting
+        * toggles to unchecked, and changing toggle colors back
+        * to light gray. */
+<span class="fc" id="L170">        resetButton.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View view) {
+<span class="nc" id="L173">                titleToggle.setBackgroundColor(Color.LTGRAY);</span>
+<span class="nc" id="L174">                artistToggle.setBackgroundColor(Color.LTGRAY);</span>
+<span class="nc" id="L175">                genreToggle.setBackgroundColor(Color.LTGRAY);</span>
+<span class="nc" id="L176">                albumToggle.setBackgroundColor(Color.LTGRAY);</span>
+<span class="nc" id="L177">                titleToggle.setChecked(false);</span>
+<span class="nc" id="L178">                artistToggle.setChecked(false);</span>
+<span class="nc" id="L179">                genreToggle.setChecked(false);</span>
+<span class="nc" id="L180">                albumToggle.setChecked(false);</span>
+<span class="nc" id="L181">                arrayList.clear();</span>
+<span class="nc" id="L182">                listView.setAdapter(adapter);</span>
+<span class="nc" id="L183">            }</span>
+        });
+
+        /* Clicking on an item in the list view does ... */
+<span class="fc" id="L187">        listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {</span>
+            @Override
+            public void onItemClick(AdapterView&lt;?&gt; adapterView, View view, int i, long l) {
+<span class="fc" id="L190">                String selectedItem = (String) arrayList.get(i);</span>
+                //if the string contains...
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">                if(selectedItem.startsWith(&quot;GENRE: &quot;)) {</span>
+<span class="nc" id="L193">                    getSongsByGenre(selectedItem);</span>
+                }
+<span class="fc bfc" id="L195" title="All 2 branches covered.">                if(selectedItem.startsWith(&quot;TITLE: &quot;)){</span>
+<span class="fc" id="L196">                    sendSongToPlayer(selectedItem);</span>
+                }
+<span class="fc bfc" id="L198" title="All 2 branches covered.">                if(selectedItem.startsWith(&quot;ARTIST: &quot;)){</span>
+<span class="fc" id="L199">                    goToArtistPage(selectedItem);</span>
+                }
+<span class="pc bpc" id="L201" title="1 of 2 branches missed.">                if(selectedItem.startsWith(&quot;ALBUM: &quot;)){</span>
+<span class="nc" id="L202">                    goToAlbumPage(selectedItem);</span>
+                }
+<span class="fc" id="L204">                Toast.makeText(SearchSongsActivity.this, selectedItem, Toast.LENGTH_LONG).show();</span>
+<span class="fc" id="L205">            }</span>
+        });
+
+
+        /* Clicking on the song title toggle:
+        * when checked: changes the color to red and calls for all songs
+        * by title.
+        * when not checked: changes the color to gray, clears the array list
+        * and adapter */
+<span class="fc" id="L214">        titleToggle.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {</span>
+            @Override
+            public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
+<span class="pc bpc" id="L217" title="1 of 2 branches missed.">                if(titleToggle.isChecked()){</span>
+<span class="fc" id="L218">                    titleToggle.setBackgroundColor(Color.RED);</span>
+<span class="fc" id="L219">                    getAllSongsForSearch(1);</span>
+<span class="nc bnc" id="L220" title="All 2 branches missed.">                }else if(!(titleToggle.isChecked())){</span>
+<span class="nc" id="L221">                    titleToggle.setBackgroundColor(Color.LTGRAY);</span>
+<span class="nc" id="L222">                    arrayList.clear();</span>
+<span class="nc" id="L223">                    listView.setAdapter(adapter);</span>
+                }
+<span class="fc" id="L225">            }</span>
+        });
+
+        /* Clicking on the artist name toggle:
+         * when checked: changes the color to red and calls for all artists.
+         * when not checked: changes the color to gray, clears the array list
+         * and adapter */
+<span class="fc" id="L232">        artistToggle.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {</span>
+            @Override
+            public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
+<span class="pc bpc" id="L235" title="1 of 2 branches missed.">                if(artistToggle.isChecked()){</span>
+<span class="fc" id="L236">                    artistToggle.setBackgroundColor(Color.RED);</span>
+<span class="fc" id="L237">                    getAllSongsForSearch(2);</span>
+<span class="nc bnc" id="L238" title="All 2 branches missed.">                }else if(!(artistToggle.isChecked())){</span>
+<span class="nc" id="L239">                    artistToggle.setBackgroundColor(Color.LTGRAY);</span>
+<span class="nc" id="L240">                    arrayList.clear();</span>
+<span class="nc" id="L241">                    listView.setAdapter(adapter);</span>
+                }
+<span class="fc" id="L243">            }</span>
+        });
+
+        /* Clicking on the genre toggle:
+         * when checked: changes the color to red and calls for all genres.
+         * when not checked: changes the color to gray, clears the array list
+         * and adapter */
+<span class="fc" id="L250">        genreToggle.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {</span>
+            @Override
+            public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
+<span class="nc bnc" id="L253" title="All 2 branches missed.">                if(genreToggle.isChecked()){</span>
+<span class="nc" id="L254">                    genreToggle.setBackgroundColor(Color.RED);</span>
+<span class="nc" id="L255">                    getAllSongsForSearch(3);</span>
+<span class="nc bnc" id="L256" title="All 2 branches missed.">                }else if(!(genreToggle.isChecked())){</span>
+<span class="nc" id="L257">                    genreToggle.setBackgroundColor(Color.LTGRAY);</span>
+<span class="nc" id="L258">                    arrayList.clear();</span>
+<span class="nc" id="L259">                    listView.setAdapter(adapter);</span>
+                }
+<span class="nc" id="L261">            }</span>
+        });
+
+        /* Clicking on the album toggle:
+         * when checked: changes the color to red and calls for all albums
+         * by title.
+         * when not checked: changes the color to gray, clears the array list
+         * and adapter */
+<span class="fc" id="L269">        albumToggle.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {</span>
+            @Override
+            public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
+<span class="nc bnc" id="L272" title="All 2 branches missed.">                if(albumToggle.isChecked()){</span>
+<span class="nc" id="L273">                    albumToggle.setBackgroundColor(Color.RED);</span>
+<span class="nc" id="L274">                    getAllAlbums();</span>
+<span class="nc bnc" id="L275" title="All 2 branches missed.">                }else if(!(albumToggle.isChecked())){</span>
+<span class="nc" id="L276">                    albumToggle.setBackgroundColor(Color.LTGRAY);</span>
+<span class="nc" id="L277">                    arrayList.clear();</span>
+<span class="nc" id="L278">                    listView.setAdapter(adapter);</span>
+                }
+<span class="nc" id="L280">            }</span>
+        });
+
+        /* Manages the search bar so when a user starts to type, the view shows
+        * only what matches their query. */
+<span class="fc" id="L285">        searchBar.setOnQueryTextListener(new SearchView.OnQueryTextListener() {</span>
+            @Override
+            public boolean onQueryTextSubmit(String query) {
+<span class="nc bnc" id="L288" title="All 2 branches missed.">                if(arrayList.contains(query)){ //an arraylist containing all the data that can be searched</span>
+<span class="nc" id="L289">                    adapter.getFilter().filter(query);</span>
+                }else {
+<span class="nc" id="L291">                    Toast.makeText(SearchSongsActivity.this, &quot;No match found&quot;, Toast.LENGTH_LONG).show();</span>
+                }
+<span class="nc" id="L293">                return false;</span>
+            }
+
+            @Override
+            public boolean onQueryTextChange(String newText) {
+<span class="nc" id="L298">                adapter.getFilter().filter(newText);</span>
+<span class="nc" id="L299">                return false;</span>
+            }
+        });
+<span class="fc" id="L302">    }</span>
+
+    /**
+     * GET request method that gets data to populate the list view
+     * according the search type.
+     * 1: song title
+     * 2: artist name
+     * 3: all genres
+     * @param whichSearchType
+     */
+    private void getAllSongsForSearch(int whichSearchType){
+<span class="fc" id="L313">        JsonArrayRequest jsonArr = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                allsongsurl,
+                null,
+<span class="fc" id="L317">                new Response.Listener&lt;JSONArray&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONArray response) {
+<span class="fc" id="L320">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+
+<span class="fc bfc" id="L322" title="All 2 branches covered.">                        if(whichSearchType == 1) {</span>
+                            try {
+<span class="fc bfc" id="L324" title="All 2 branches covered.">                                for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="fc" id="L325">                                    JSONObject songObj = response.getJSONObject(i);</span>
+<span class="fc" id="L326">                                    String aSong = songObj.getString(&quot;title&quot;);</span>
+<span class="fc" id="L327">                                    String songFinal = &quot;TITLE: &quot; + aSong;</span>
+<span class="fc" id="L328">                                    JSONObject artistObj = songObj.getJSONObject(&quot;artistId&quot;);</span>
+<span class="fc" id="L329">                                    String artistFirstName = artistObj.getString(&quot;firstname&quot;);</span>
+<span class="fc" id="L330">                                    String artistLastName = artistObj.getString(&quot;lastname&quot;);</span>
+<span class="fc" id="L331">                                    String artistFullName = &quot; by &quot; + artistFirstName + &quot; &quot; + artistLastName;</span>
+<span class="fc" id="L332">                                    String titleAndName = songFinal + artistFullName;</span>
+<span class="pc bpc" id="L333" title="1 of 2 branches missed.">                                    if(!arrayList.contains(titleAndName)){</span>
+<span class="fc" id="L334">                                        arrayList.add(titleAndName);</span>
+                                    }
+<span class="fc" id="L336">                                    listView.setAdapter(adapter);</span>
+                                }
+<span class="nc" id="L338">                            } catch (JSONException e) {</span>
+<span class="nc" id="L339">                                throw new RuntimeException(e);</span>
+<span class="fc" id="L340">                            }</span>
+<span class="pc bpc" id="L341" title="1 of 2 branches missed.">                        }else if(whichSearchType == 2){</span>
+                            try {
+<span class="fc bfc" id="L343" title="All 2 branches covered.">                                for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="fc" id="L344">                                    JSONObject songObj = response.getJSONObject(i);</span>
+<span class="fc" id="L345">                                    JSONObject artistObj = songObj.getJSONObject(&quot;artistId&quot;);</span>
+
+<span class="fc" id="L347">                                    String artistID = artistObj.getString(&quot;id&quot;);</span>
+
+<span class="fc" id="L349">                                    String artistFirstName = artistObj.getString(&quot;firstname&quot;);</span>
+<span class="fc" id="L350">                                    String artistLastName = artistObj.getString(&quot;lastname&quot;);</span>
+<span class="fc" id="L351">                                    String artistFullName = &quot;ARTIST: &quot; + artistFirstName + &quot; &quot; + artistLastName + &quot; &quot; + artistID;</span>
+<span class="fc bfc" id="L352" title="All 2 branches covered.">                                    if(!arrayList.contains(artistFullName)){</span>
+<span class="fc" id="L353">                                        arrayList.add(artistFullName);</span>
+                                    }
+<span class="fc" id="L355">                                    listView.setAdapter(adapter);</span>
+                                }
+<span class="nc" id="L357">                            } catch (JSONException e) {</span>
+<span class="nc" id="L358">                                throw new RuntimeException(e);</span>
+<span class="fc" id="L359">                            }</span>
+<span class="nc bnc" id="L360" title="All 2 branches missed.">                        }else if(whichSearchType == 3){</span>
+                            try {
+<span class="nc bnc" id="L362" title="All 2 branches missed.">                                for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="nc" id="L363">                                    JSONObject songObj = response.getJSONObject(i);</span>
+<span class="nc" id="L364">                                    String aGenre = songObj.getString(&quot;genre&quot;);</span>
+<span class="nc" id="L365">                                    String genreFinal = &quot;GENRE: &quot; + aGenre;</span>
+<span class="nc bnc" id="L366" title="All 2 branches missed.">                                    if(!arrayList.contains(genreFinal)){</span>
+<span class="nc" id="L367">                                        arrayList.add(genreFinal);</span>
+                                    }
+<span class="nc" id="L369">                                    listView.setAdapter(adapter);</span>
+                                }
+<span class="nc" id="L371">                            } catch (JSONException e) {</span>
+<span class="nc" id="L372">                                throw new RuntimeException(e);</span>
+<span class="nc" id="L373">                            }</span>
+                        }
+
+<span class="fc" id="L376">                    }</span>
+                },
+<span class="fc" id="L378">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L381">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L382">                    }</span>
+                }
+        );
+
+<span class="fc" id="L386">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonArr);</span>
+<span class="fc" id="L387">    }</span>
+
+    /**
+     * GET request to get album data to populate the list view.
+     */
+    private void getAllAlbums() {
+<span class="nc" id="L393">        JsonArrayRequest jsonArrReq = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                URL + &quot;/albums&quot;,
+                null,
+<span class="nc" id="L397">                new Response.Listener&lt;JSONArray&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONArray response) {
+<span class="nc" id="L400">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try {
+<span class="nc bnc" id="L402" title="All 2 branches missed.">                            for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="nc" id="L403">                                JSONObject albumObj = response.getJSONObject(i);</span>
+<span class="nc" id="L404">                                String albumTitle = albumObj.getString(&quot;title&quot;);</span>
+<span class="nc" id="L405">                                JSONObject albumArtist = albumObj.getJSONObject(&quot;creator&quot;);</span>
+<span class="nc" id="L406">                                String albumArtistFirst = albumArtist.getString(&quot;firstname&quot;);</span>
+<span class="nc" id="L407">                                String albumArtistLast = albumArtist.getString(&quot;lastname&quot;);</span>
+<span class="nc" id="L408">                                String albumArtistFull = albumArtistFirst + &quot; &quot; + albumArtistLast;</span>
+<span class="nc bnc" id="L409" title="All 2 branches missed.">                                if(!arrayList.contains(albumTitle)){</span>
+<span class="nc" id="L410">                                    arrayList.add(&quot;ALBUM: &quot; + albumTitle + &quot; by &quot; + albumArtistFull);</span>
+                                }
+<span class="nc" id="L412">                                listView.setAdapter(adapter);</span>
+                            }
+<span class="nc" id="L414">                        } catch (JSONException e) {</span>
+<span class="nc" id="L415">                            throw new RuntimeException(e);</span>
+<span class="nc" id="L416">                        }</span>
+<span class="nc" id="L417">                    }</span>
+                },
+<span class="nc" id="L419">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L422">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L423">                    }</span>
+                })
+<span class="nc" id="L425">        { };</span>
+
+<span class="nc" id="L427">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonArrReq);</span>
+<span class="nc" id="L428">    }</span>
+
+    /**
+     * GET request that gets all songs by the passed genre.
+     * @param genre genre String extracted from the list view when it is clicked
+     */
+    private void getSongsByGenre(String genre) {
+        //remove the &quot;GENRE: &quot;
+<span class="nc" id="L436">        genre = genre.replaceAll(&quot;GENRE: &quot;, &quot;&quot;);</span>
+<span class="nc" id="L437">        JsonArrayRequest jsonArrReq = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                URL + &quot;/songs/search?genre=&quot; + genre,
+                null,
+<span class="nc" id="L441">                new Response.Listener&lt;JSONArray&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONArray response) {
+<span class="nc" id="L444">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try{
+<span class="nc" id="L446">                            arrayList.clear();</span>
+<span class="nc bnc" id="L447" title="All 2 branches missed.">                            for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="nc" id="L448">                                JSONObject songObj = response.getJSONObject(i);</span>
+<span class="nc" id="L449">                                String aSong = songObj.getString(&quot;title&quot;);</span>
+<span class="nc" id="L450">                                String songFinal = &quot;TITLE: &quot; + aSong;</span>
+<span class="nc" id="L451">                                JSONObject artistObj = songObj.getJSONObject(&quot;artistId&quot;);</span>
+<span class="nc" id="L452">                                String artistFirstName = artistObj.getString(&quot;firstname&quot;);</span>
+<span class="nc" id="L453">                                String artistLastName = artistObj.getString(&quot;lastname&quot;);</span>
+<span class="nc" id="L454">                                String artistFullName = &quot; by &quot; + artistFirstName + &quot; &quot; + artistLastName;</span>
+<span class="nc" id="L455">                                String titleAndName = songFinal + artistFullName;</span>
+<span class="nc bnc" id="L456" title="All 2 branches missed.">                                if(!arrayList.contains(titleAndName)){</span>
+<span class="nc" id="L457">                                    arrayList.add(titleAndName);</span>
+                                }
+<span class="nc" id="L459">                                listView.setAdapter(adapter);</span>
+                            }
+<span class="nc" id="L461">                        }catch(Exception e){</span>
+<span class="nc" id="L462">                            e.printStackTrace();</span>
+<span class="nc" id="L463">                        }</span>
+<span class="nc" id="L464">                    }</span>
+                },
+<span class="nc" id="L466">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L469">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L470">                    }</span>
+                }
+        );
+
+<span class="nc" id="L474">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonArrReq);</span>
+<span class="nc" id="L475">    }</span>
+
+    /**
+     * GET request that gets all songs by the passed year
+     * @param year year selected through the drop down menu
+     */
+    private void getSongsByDate(int year) {
+<span class="fc" id="L482">        JsonArrayRequest jsonArrReq = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                URL + &quot;/songs/search?year=&quot; + year, //gets all the songs with that year
+                null,
+<span class="fc" id="L486">                new Response.Listener&lt;JSONArray&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONArray response) {
+<span class="fc" id="L489">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try{
+<span class="fc" id="L491">                            arrayList.clear();</span>
+<span class="pc bpc" id="L492" title="1 of 2 branches missed.">                            for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="nc" id="L493">                                JSONObject songObj = response.getJSONObject(i);</span>
+<span class="nc" id="L494">                                String aSong = songObj.getString(&quot;title&quot;);</span>
+<span class="nc" id="L495">                                String songFinal = &quot;TITLE: &quot; + aSong;</span>
+<span class="nc" id="L496">                                JSONObject artistObj = songObj.getJSONObject(&quot;artistId&quot;);</span>
+<span class="nc" id="L497">                                String artistFirstName = artistObj.getString(&quot;firstname&quot;);</span>
+<span class="nc" id="L498">                                String artistLastName = artistObj.getString(&quot;lastname&quot;);</span>
+<span class="nc" id="L499">                                String artistFullName = &quot; by &quot; + artistFirstName + &quot; &quot; + artistLastName;</span>
+<span class="nc" id="L500">                                String titleAndName = songFinal + artistFullName;</span>
+<span class="nc bnc" id="L501" title="All 2 branches missed.">                                if(!arrayList.contains(titleAndName)){</span>
+<span class="nc" id="L502">                                    arrayList.add(titleAndName);</span>
+                                }
+<span class="nc" id="L504">                                listView.setAdapter(adapter);</span>
+                            }
+<span class="nc" id="L506">                        }catch(Exception e){</span>
+<span class="nc" id="L507">                            e.printStackTrace();</span>
+<span class="fc" id="L508">                        }</span>
+<span class="fc" id="L509">                    }</span>
+                },
+<span class="fc" id="L511">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L514">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L515">                    }</span>
+                }
+        );
+
+<span class="fc" id="L519">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonArrReq);</span>
+<span class="fc" id="L520">    }</span>
+
+    /**
+     * GET request that gets all songs by the passed month
+     * @param month month selected through the drop down menu
+     */
+    private void getSongsByMonth(int month) {
+<span class="fc" id="L527">        JsonArrayRequest jsonArrReq = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                URL + &quot;/songs/search?month=&quot; + month, //gets all the songs with that month
+                null,
+<span class="fc" id="L531">                new Response.Listener&lt;JSONArray&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONArray response) {
+<span class="fc" id="L534">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try{
+<span class="fc" id="L536">                            arrayList.clear();</span>
+<span class="pc bpc" id="L537" title="1 of 2 branches missed.">                            for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="nc" id="L538">                                JSONObject songObj = response.getJSONObject(i);</span>
+<span class="nc" id="L539">                                String aSong = songObj.getString(&quot;title&quot;);</span>
+<span class="nc" id="L540">                                String songFinal = &quot;TITLE: &quot; + aSong;</span>
+<span class="nc" id="L541">                                JSONObject artistObj = songObj.getJSONObject(&quot;artistId&quot;);</span>
+<span class="nc" id="L542">                                String artistFirstName = artistObj.getString(&quot;firstname&quot;);</span>
+<span class="nc" id="L543">                                String artistLastName = artistObj.getString(&quot;lastname&quot;);</span>
+<span class="nc" id="L544">                                String artistFullName = &quot; by &quot; + artistFirstName + &quot; &quot; + artistLastName;</span>
+<span class="nc" id="L545">                                String titleAndName = songFinal + artistFullName;</span>
+<span class="nc bnc" id="L546" title="All 2 branches missed.">                                if(!arrayList.contains(titleAndName)){</span>
+<span class="nc" id="L547">                                    arrayList.add(titleAndName);</span>
+                                }
+<span class="nc" id="L549">                                listView.setAdapter(adapter);</span>
+                            }
+<span class="nc" id="L551">                        }catch(Exception e){</span>
+<span class="nc" id="L552">                            e.printStackTrace();</span>
+<span class="fc" id="L553">                        }</span>
+<span class="fc" id="L554">                    }</span>
+                },
+<span class="fc" id="L556">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L559">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L560">                    }</span>
+                }
+        );
+
+<span class="fc" id="L564">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonArrReq);</span>
+<span class="fc" id="L565">    }</span>
+
+    /**
+     * If a song title is clicked on in the list view, this method
+     * will navigate to the MusicPlayer and pass the song's ID to allow
+     * it's data to be used.
+     * @param song
+     */
+    private void sendSongToPlayer(String song){
+        //add to listview on click thing: if string starts with TITLE, pass and call this
+<span class="fc" id="L575">        song = song.replaceAll(&quot;TITLE: &quot;, &quot;&quot;);</span>
+        //also remove &quot; by artist name&quot;
+<span class="fc" id="L577">        String[] tempSong = song.split(&quot; by &quot;);</span>
+<span class="fc" id="L578">        String songId = tempSong[0];</span>
+
+<span class="fc" id="L580">        JsonArrayRequest jsonArrReq = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                URL + &quot;/songs/search?title=&quot; + songId,
+                null,
+<span class="fc" id="L584">                new Response.Listener&lt;JSONArray&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONArray response) {
+<span class="fc" id="L587">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try{
+<span class="fc" id="L589">                            JSONObject songObj = response.getJSONObject(0);</span>
+<span class="fc" id="L590">                            String aSong = songObj.getString(&quot;songId&quot;);</span>
+
+<span class="fc" id="L592">                            Intent intent = new Intent(SearchSongsActivity.this, MusicPlayerActivity.class);</span>
+<span class="fc" id="L593">                            intent.putExtra(&quot;KEY_SONGID&quot;, aSong);</span>
+<span class="fc" id="L594">                            startActivity(intent);</span>
+<span class="nc" id="L595">                        }catch(Exception e){</span>
+<span class="nc" id="L596">                            e.printStackTrace();</span>
+<span class="fc" id="L597">                        }</span>
+<span class="fc" id="L598">                    }</span>
+                },
+<span class="fc" id="L600">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L603">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L604">                    }</span>
+                }
+        );
+
+<span class="fc" id="L608">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonArrReq);</span>
+<span class="fc" id="L609">    }</span>
+
+    /**
+     * If an artist's name is clicked on in the list view, this method will
+     * navigate to the artist's public profile page and pass the artist's data
+     * to be used.
+     * @param artist
+     */
+    private void goToArtistPage(String artist){
+<span class="fc" id="L618">        String artistId = artist.replaceAll(&quot;[^0-9]&quot;, &quot;&quot;);</span>
+<span class="fc" id="L619">        Log.d(&quot;ARTIST ID&quot;, artistId);</span>
+
+<span class="fc" id="L621">        Intent intent = new Intent(SearchSongsActivity.this, ArtistProfileActivity.class);</span>
+<span class="fc" id="L622">        intent.putExtra(&quot;KEY_ARTISTID&quot;, artistId);</span>
+<span class="fc" id="L623">        startActivity(intent);</span>
+<span class="fc" id="L624">    }</span>
+
+    /**
+     * If an album title is clicked on in the list view, this method will
+     * navigate to the album's page where all its songs are listed. The album's
+     * data is also passed to the activity.
+     * @param album
+     */
+    private void goToAlbumPage(String album){
+        //isolate just the album title
+<span class="nc" id="L634">        album = album.replaceAll(&quot;ALBUM: &quot;, &quot;&quot;);</span>
+<span class="nc" id="L635">        String albumTrimmed = album.split(&quot; by &quot;)[0];</span>
+
+<span class="nc" id="L637">        JsonArrayRequest jsonArrReq = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                URL + &quot;/albums&quot;,
+                null,
+<span class="nc" id="L641">                new Response.Listener&lt;JSONArray&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONArray response) {
+<span class="nc" id="L644">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try {
+<span class="nc bnc" id="L646" title="All 2 branches missed.">                            for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="nc" id="L647">                                JSONObject albumObj = response.getJSONObject(i);</span>
+<span class="nc" id="L648">                                String albumTitle = albumObj.getString(&quot;title&quot;); //for each album get the title</span>
+<span class="nc bnc" id="L649" title="All 2 branches missed.">                                if(albumTrimmed.equals(albumTitle)){ //if the titles match then grab the id and send it to the album activity</span>
+<span class="nc" id="L650">                                    int albumID = Integer.parseInt(albumObj.getString(&quot;albumId&quot;));</span>
+<span class="nc" id="L651">                                    Intent intent = new Intent(SearchSongsActivity.this, AlbumActivity.class);</span>
+<span class="nc" id="L652">                                    intent.putExtra(&quot;KEY_ALBUMID&quot;, albumID);</span>
+<span class="nc" id="L653">                                    startActivity(intent);</span>
+                                }
+                            }
+<span class="nc" id="L656">                        } catch (JSONException e) {</span>
+<span class="nc" id="L657">                            throw new RuntimeException(e);</span>
+<span class="nc" id="L658">                        }</span>
+<span class="nc" id="L659">                    }</span>
+                },
+<span class="nc" id="L661">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L664">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L665">                    }</span>
+                })
+<span class="nc" id="L667">        { };</span>
+
+<span class="nc" id="L669">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonArrReq);</span>
+<span class="nc" id="L670">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

@@ -1,0 +1,561 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CreatorDashboardActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.cytunes</a> &gt; <span class="el_source">CreatorDashboardActivity.java</span></div><h1>CreatorDashboardActivity.java</h1><pre class="source lang-java linenums">package com.example.cytunes;
+
+import android.os.Bundle;
+
+import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import android.annotation.SuppressLint;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.TextView;
+import android.widget.Toast;
+import com.android.volley.Request;
+import com.android.volley.RequestQueue;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.Volley;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
+import okhttp3.OkHttpClient;
+import okhttp3.RequestBody;
+import okhttp3.ResponseBody;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+import retrofit2.http.Multipart;
+
+/**
+ * The creator dashboard is where users with the &quot;CREATOR&quot; role can manage their
+ * songs and albums. They can create new songs/albums and manage existing songs/albums.
+ *
+ * @author Jordan Rios
+ */
+<span class="nc" id="L63">public class CreatorDashboardActivity extends BaseActivity {</span>
+    //SONG VARS
+    /**
+     * the identifier for the selected song file
+     */
+    private Uri selectedFileUri;
+    /**
+     * text input fields for creating songs/albums
+     */
+    private EditText titleInput, genreInput, albumIdInput, albumNameInput;
+    /**
+     * buttons for making POST requests (song/album creation)
+     */
+    private Button createSongButton, createAlbumButton;
+    //API
+    /**
+     * interface for creating multipart requests for song creation
+     */
+    private ApiService apiService;
+    /**
+     * static var for request code, used when selecting mp3 file
+     */
+    private static final int PICK_AUDIO_REQUEST = 1;
+    /**
+     * Volley request queue, soon to be replaced by Volley Singleton
+     */
+    private RequestQueue requestQueue;
+    /**
+     * Virtual Machine URL for connecting to backend endpoints
+     */
+<span class="nc" id="L93">    private String URL = &quot;http://coms-3090-011.class.las.iastate.edu:8080&quot;;</span>
+
+    //List Views and Adapters
+    /**
+     * Adapter for populating list of creator songs and handles PUT and DELETE requests
+     * for each song item.
+     */
+    private ListAdapter songAdapter;
+    /**
+     * The parent container for song list item objects
+     */
+    private ListView songListView;
+    /**
+     * Adapter for populating list of creator albums and handles PUT and DELETE requests
+     * for each album item.
+     */
+    private ListAdapter albumAdapter;
+    /**
+     * The parent container for album list item objects
+     */
+    private ListView albumListView;
+
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L118">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L119">        setContentView(R.layout.activity_creator_dashboard);</span>
+
+        //BOTTOM NAVBAR BUTTON VIEWS
+<span class="nc" id="L122">        this.homeNavButton = findViewById(R.id.home_btn);</span>
+<span class="nc" id="L123">        this.searchNavButton = findViewById(R.id.search_btn);</span>
+<span class="nc" id="L124">        this.libraryNavButton = findViewById(R.id.userLibrary_btn);</span>
+
+        //ONCLICK LISTENERS FOR NAVBAR BUTTONS
+<span class="nc" id="L127">        this.homeNavButton.setOnClickListener(v -&gt; navigateTo(HomeActivity.class));</span>
+<span class="nc" id="L128">        this.searchNavButton.setOnClickListener(v -&gt; navigateTo(SearchSongsActivity.class));</span>
+<span class="nc" id="L129">        this.libraryNavButton.setOnClickListener(v -&gt; navigateTo(UserLibraryActivity.class));</span>
+
+
+        //Load username
+<span class="nc" id="L133">        TextView headerUsername = findViewById(R.id.usernameHeader);</span>
+
+<span class="nc" id="L135">        headerUsername.setText(User.getCurrentUserName());</span>
+
+        //Volley
+<span class="nc" id="L138">        requestQueue = Volley.newRequestQueue(this);</span>
+
+        //START OF UPLOADING SONG/ALBUM ASSETS
+        //Headers
+<span class="nc" id="L142">        TextView albumHeader = findViewById(R.id.albumHeader);</span>
+<span class="nc" id="L143">        LinearLayout albumGroup = findViewById(R.id.createAlbumGroup);</span>
+
+<span class="nc" id="L145">        TextView songHeader = findViewById(R.id.songHeader);</span>
+<span class="nc" id="L146">        LinearLayout songGroup = findViewById(R.id.createSongGroup);</span>
+
+        //EXPAND/COLLAPSE song creation card
+<span class="nc" id="L149">        songHeader.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View v) {
+<span class="nc bnc" id="L152" title="All 2 branches missed.">                if (songGroup.getVisibility() == View.GONE){</span>
+<span class="nc" id="L153">                    songGroup.setVisibility(View.VISIBLE);</span>
+                } else {
+<span class="nc" id="L155">                    songGroup.setVisibility(View.GONE);</span>
+                }
+<span class="nc" id="L157">            }</span>
+        });
+
+        //EXPAND/COLLAPSE album creation card
+<span class="nc" id="L161">        albumHeader.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View v) {
+<span class="nc bnc" id="L164" title="All 2 branches missed.">                if (albumGroup.getVisibility() == View.GONE){</span>
+<span class="nc" id="L165">                    albumGroup.setVisibility(View.VISIBLE);</span>
+                } else {
+<span class="nc" id="L167">                    albumGroup.setVisibility(View.GONE);</span>
+                }
+<span class="nc" id="L169">            }</span>
+        });
+
+
+        //input fields
+<span class="nc" id="L174">        titleInput = findViewById(R.id.titleInput);</span>
+<span class="nc" id="L175">        genreInput = findViewById(R.id.genreInput);</span>
+<span class="nc" id="L176">        albumIdInput = findViewById(R.id.albumIdInput);</span>
+<span class="nc" id="L177">        albumNameInput = findViewById(R.id.albumName);</span>
+
+        //buttons
+<span class="nc" id="L180">        Button selectFileButton = findViewById(R.id.selectFileButton);</span>
+<span class="nc" id="L181">        createSongButton = findViewById(R.id.testPostAddButton);</span>
+<span class="nc" id="L182">        createAlbumButton = findViewById(R.id.createAlbumBtn);</span>
+
+        //List Viewer
+<span class="nc" id="L185">        songListView = findViewById(R.id.songListView);</span>
+<span class="nc" id="L186">        albumListView = findViewById(R.id.albumListView);</span>
+<span class="nc" id="L187">        listCreatorSongs();</span>
+<span class="nc" id="L188">        listCreatorAlbums();</span>
+
+        // Initialize the adapter with an empty list (data will be added later)
+<span class="nc" id="L191">        songAdapter = new ListAdapter(this, new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L192">        songListView.setAdapter(songAdapter);</span>
+
+<span class="nc" id="L194">        albumAdapter = new ListAdapter(this, new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L195">        albumListView.setAdapter(albumAdapter);</span>
+
+        // Initialize Retrofit
+<span class="nc" id="L198">        OkHttpClient client = new OkHttpClient.Builder().build();</span>
+
+<span class="nc" id="L200">        Retrofit retrofit = new Retrofit.Builder()</span>
+<span class="nc" id="L201">                .baseUrl(URL) // Your base  CHANGE THIS</span>
+<span class="nc" id="L202">                .client(client)</span>
+<span class="nc" id="L203">                .addConverterFactory(GsonConverterFactory.create())</span>
+<span class="nc" id="L204">                .build();</span>
+
+<span class="nc" id="L206">        apiService = retrofit.create(ApiService.class);</span>
+
+        //Click Listeners
+<span class="nc" id="L209">        selectFileButton.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View v) {
+<span class="nc" id="L212">                openFileChooser();</span>
+<span class="nc" id="L213">            }</span>
+        });
+
+        /* Adds Song Upon Click */
+<span class="nc" id="L217">        createSongButton.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View view) {
+
+<span class="nc" id="L221">                String title = titleInput.getText().toString();</span>
+<span class="nc" id="L222">                Long artistId = Long.parseLong(User.getUserId());</span>
+<span class="nc" id="L223">                String genre = genreInput.getText().toString();</span>
+<span class="nc" id="L224">                Long albumId = Long.parseLong(albumIdInput.getText().toString());</span>
+<span class="nc" id="L225">                Long.parseLong(albumIdInput.getText().toString());</span>
+
+<span class="nc" id="L227">                Log.d(&quot;MainActivity&quot;, &quot;Captured Inputs -&gt; Title: &quot; + title + &quot;, Artist ID: &quot; + artistId + &quot;, Genre: &quot; + genre + &quot;, Album ID: &quot; + albumId);</span>
+<span class="nc bnc" id="L228" title="All 2 branches missed.">                if (selectedFileUri != null) {</span>
+<span class="nc" id="L229">                    uploadSong(title, artistId, genre, albumId, selectedFileUri);</span>
+                } else {
+<span class="nc" id="L231">                    Log.e(&quot;MainActivity&quot;, &quot;No file selected&quot;);</span>
+                }
+<span class="nc" id="L233">            }</span>
+        });
+
+        // Adds album on click
+<span class="nc" id="L237">        createAlbumButton.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View view) {
+
+                //Get album name and user id
+<span class="nc" id="L242">                String albumName = albumNameInput.getText().toString();</span>
+<span class="nc" id="L243">                Long artistId = Long.parseLong(User.getUserId());</span>
+<span class="nc" id="L244">                SimpleDateFormat dateFormat = new SimpleDateFormat(&quot;yyyy/MM/dd&quot;, Locale.getDefault());</span>
+<span class="nc" id="L245">                String todayDate = dateFormat.format(new Date());</span>
+
+<span class="nc" id="L247">                JSONObject creator = new JSONObject();</span>
+
+                try {
+<span class="nc" id="L250">                    creator.put(&quot;id&quot;, artistId);</span>
+<span class="nc" id="L251">                } catch (Exception e) {</span>
+<span class="nc" id="L252">                    e.printStackTrace();</span>
+<span class="nc" id="L253">                }</span>
+
+
+<span class="nc" id="L256">                JSONObject postData = new JSONObject();</span>
+                try {
+<span class="nc" id="L258">                    postData.put(&quot;title&quot;, albumName);</span>
+<span class="nc" id="L259">                    postData.put(&quot;creator&quot;, creator);</span>
+<span class="nc" id="L260">                    postData.put(&quot;releaseDate&quot;, todayDate);</span>
+<span class="nc" id="L261">                } catch (Exception e) {</span>
+<span class="nc" id="L262">                    e.printStackTrace();</span>
+<span class="nc" id="L263">                }</span>
+
+<span class="nc" id="L265">                makePostAlbumJsonObjReq(postData);</span>
+<span class="nc" id="L266">            }</span>
+        });
+
+<span class="nc" id="L269">    }</span>
+
+    //Helper Methods for song Uploads
+    private void openFileChooser() {
+<span class="nc" id="L273">        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);</span>
+<span class="nc" id="L274">        intent.setType(&quot;audio/*&quot;); // Specify the type of file to select</span>
+<span class="nc" id="L275">        intent.addCategory(Intent.CATEGORY_OPENABLE);</span>
+<span class="nc" id="L276">        startActivityForResult(Intent.createChooser(intent, &quot;Select Audio&quot;), PICK_AUDIO_REQUEST);</span>
+<span class="nc" id="L277">    }</span>
+
+    // Override onActivityResult to handle the selected file
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+<span class="nc" id="L282">        super.onActivityResult(requestCode, resultCode, data);</span>
+<span class="nc bnc" id="L283" title="All 6 branches missed.">        if (requestCode == PICK_AUDIO_REQUEST &amp;&amp; resultCode == RESULT_OK &amp;&amp; data != null) {</span>
+<span class="nc" id="L284">            selectedFileUri = data.getData(); // Save the selected file URI</span>
+<span class="nc" id="L285">            Log.d(&quot;MainActivity&quot;, &quot;Selected file URI: &quot; + selectedFileUri.toString());</span>
+        }
+<span class="nc" id="L287">    }</span>
+
+    /**
+     * Creates Request Body for POST song request
+     * @param title
+     * Title of the song to be added
+     * @param artistId
+     * User ID of the artist that the song belongs to
+     * @param genre
+     * Genre of the song to be added
+     * @param albumId
+     * ID of the album this song is to be included in
+     * @param fileUri
+     * URI of the song's mp3 file
+     */
+    private void uploadSong(String title, Long artistId, String genre, Long albumId, Uri fileUri) {
+
+<span class="nc" id="L304">        byte[] fileData = getFileDataFromUri(fileUri);</span>
+<span class="nc" id="L305">        String fileName = getFileName(fileUri);</span>
+<span class="nc bnc" id="L306" title="All 4 branches missed.">        if (fileData == null || fileData.length == 0) {</span>
+<span class="nc" id="L307">            Log.e(&quot;MainActivity&quot;, &quot;File data is null or empty&quot;);</span>
+<span class="nc" id="L308">            Toast.makeText(this, &quot;Failed to read file data&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L309">            return;</span>
+        }
+
+        // Create request body for the file
+<span class="nc" id="L313">        RequestBody requestFile = RequestBody.create(fileData, MediaType.parse(&quot;audio/mpeg&quot;));</span>
+<span class="nc" id="L314">        MultipartBody.Part body = MultipartBody.Part.createFormData(&quot;file&quot;, fileName, requestFile);</span>
+
+        // Create request bodies for other parameters
+<span class="nc" id="L317">        RequestBody titlePart = RequestBody.create( title,MediaType.parse(&quot;text/plain&quot;));</span>
+<span class="nc" id="L318">        RequestBody artistIdPart = RequestBody.create( String.valueOf(artistId), MediaType.parse(&quot;text/plain&quot;));</span>
+<span class="nc" id="L319">        RequestBody genrePart = RequestBody.create( genre, MediaType.parse(&quot;text/plain&quot;));</span>
+        // Get today's date
+<span class="nc" id="L321">        SimpleDateFormat dateFormat = new SimpleDateFormat(&quot;yyyy-MM-dd&quot;, Locale.getDefault());</span>
+<span class="nc" id="L322">        String todayDate = dateFormat.format(new Date());</span>
+
+<span class="nc" id="L324">        RequestBody uploadDatePart = RequestBody.create( todayDate, MediaType.parse(&quot;text/plain&quot;));</span>
+<span class="nc" id="L325">        RequestBody albumIdPart = RequestBody.create( String.valueOf(albumId), MediaType.parse(&quot;text/plain&quot;));</span>
+
+        // Call the API
+<span class="nc" id="L328">        Call&lt;ResponseBody&gt; call = apiService.uploadSong(body, titlePart, artistIdPart, genrePart, uploadDatePart, albumIdPart);</span>
+<span class="nc" id="L329">        call.enqueue(new Callback&lt;ResponseBody&gt;() {</span>
+            @Override
+            public void onResponse(Call&lt;ResponseBody&gt; call, retrofit2.Response&lt;ResponseBody&gt; response) {
+<span class="nc bnc" id="L332" title="All 2 branches missed.">                if (response.isSuccessful()) {</span>
+<span class="nc" id="L333">                    Log.d(&quot;MainActivity&quot;, &quot;Song posted successfully&quot;);</span>
+<span class="nc" id="L334">                    updateCreatorSongs();</span>
+                } else {
+<span class="nc" id="L336">                    Log.e(&quot;MainActivity&quot;, &quot;Failed to post song: &quot; + response.message());</span>
+                }
+<span class="nc" id="L338">            }</span>
+
+            @Override
+            public void onFailure(Call&lt;ResponseBody&gt; call, Throwable t) {
+<span class="nc" id="L342">                Log.e(&quot;MainActivity&quot;, &quot;Error: &quot; + t.getMessage());</span>
+<span class="nc" id="L343">            }</span>
+        });
+
+
+<span class="nc" id="L347">    }</span>
+
+    /**
+     * Gets the file name of a given Uniform Resource Identifier
+     * @param uri
+     * The URI of a given file
+     * @return
+     * Returns the file name
+     */
+    @SuppressLint(&quot;Range&quot;)
+    private String getFileName(Uri uri) {
+<span class="nc" id="L358">        String result = null;</span>
+<span class="nc bnc" id="L359" title="All 2 branches missed.">        if (uri.getScheme().equals(&quot;content&quot;)) {</span>
+<span class="nc" id="L360">            Cursor cursor = getContentResolver().query(uri, null, null, null, null);</span>
+            try {
+<span class="nc bnc" id="L362" title="All 4 branches missed.">                if (cursor != null &amp;&amp; cursor.moveToFirst()) {</span>
+<span class="nc" id="L363">                    result = cursor.getString(cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME));</span>
+                }
+            } finally {
+<span class="nc" id="L366">                cursor.close();</span>
+            }
+        }
+<span class="nc bnc" id="L369" title="All 2 branches missed.">        if (result == null) {</span>
+<span class="nc" id="L370">            result = uri.getPath();</span>
+<span class="nc" id="L371">            int cut = result.lastIndexOf('/');</span>
+<span class="nc bnc" id="L372" title="All 2 branches missed.">            if (cut != -1) {</span>
+<span class="nc" id="L373">                result = result.substring(cut + 1);</span>
+            }
+        }
+<span class="nc" id="L376">        return result;</span>
+    }
+
+
+    /**
+     * Gets the file data (in this case the mp3) from a given Uniform
+     * Resource Identifier in the form of a byte array
+     * @param uri
+     * The URI of a given file
+     * @return
+     * Returns file data in the form of a byte array
+     */
+    private byte[] getFileDataFromUri(Uri uri) {
+<span class="nc" id="L389">        try (InputStream inputStream = getContentResolver().openInputStream(uri)) {</span>
+<span class="nc bnc" id="L390" title="All 2 branches missed.">            if (inputStream != null) {</span>
+<span class="nc" id="L391">                ByteArrayOutputStream byteBuffer = new ByteArrayOutputStream();</span>
+<span class="nc" id="L392">                int bufferSize = 1024;</span>
+<span class="nc" id="L393">                byte[] buffer = new byte[bufferSize];</span>
+
+                int len;
+<span class="nc bnc" id="L396" title="All 2 branches missed.">                while ((len = inputStream.read(buffer)) != -1) {</span>
+<span class="nc" id="L397">                    byteBuffer.write(buffer, 0, len);</span>
+                }
+<span class="nc" id="L399">                return byteBuffer.toByteArray();</span>
+            }
+<span class="nc bnc" id="L401" title="All 2 branches missed.">        } catch (IOException e) {</span>
+<span class="nc" id="L402">            Log.e(&quot;MainActivity&quot;, &quot;Error reading file data: &quot; + e.getMessage());</span>
+<span class="nc" id="L403">        }</span>
+<span class="nc" id="L404">        return null;</span>
+    }
+
+    /**
+     * POST request for creating an album
+     * @param jsonRequest
+     * The JSON Body containing information about the album to be created
+     */
+    private void makePostAlbumJsonObjReq(JSONObject jsonRequest) {
+<span class="nc" id="L413">        JsonObjectRequest jsonObjReq = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                URL+&quot;/albums&quot;,
+                jsonRequest,
+<span class="nc" id="L417">                new Response.Listener&lt;JSONObject&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="nc" id="L420">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try {
+<span class="nc" id="L422">                            Toast.makeText(getApplicationContext(), &quot;Album &quot; + jsonRequest.getString(&quot;title&quot;) + &quot;Created!&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L423">                            updateCreatorAlbums();</span>
+<span class="nc" id="L424">                            albumNameInput.setText(&quot;&quot;);</span>
+<span class="nc" id="L425">                        } catch (JSONException e) {</span>
+<span class="nc" id="L426">                            throw new RuntimeException(e);</span>
+<span class="nc" id="L427">                        }</span>
+<span class="nc" id="L428">                    }</span>
+                },
+<span class="nc" id="L430">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L433">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L434">                    }</span>
+                }
+<span class="nc" id="L436">        ) {</span>
+        };
+
+        // Adding request to request queue
+<span class="nc" id="L440">        requestQueue.add(jsonObjReq);</span>
+<span class="nc" id="L441">    }</span>
+
+
+    /**
+     * GET Request to list all songs from the user currently logged in.
+     * Then creates list item objects that are then used by the List Adapter
+     */
+    private void listCreatorSongs() {
+<span class="nc" id="L449">        JsonObjectRequest jsonObjReq = new JsonObjectRequest(</span>
+                Request.Method.GET,
+<span class="nc" id="L451">                URL + &quot;/artist/&quot; + User.getUserId() + &quot;/songs&quot;,</span>
+                null, // Pass null as the request body since it's a GET request
+<span class="nc" id="L453">                new Response.Listener&lt;JSONObject&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="nc" id="L456">                        Log.d(&quot;VOLLEY RESPONSE SONGS&quot;, response.toString());</span>
+
+                        try {
+<span class="nc" id="L459">                            JSONArray responseObj = response.getJSONArray(&quot;song&quot;);</span>
+
+                            // Parse the JSON array and add data to the adapter
+<span class="nc bnc" id="L462" title="All 2 branches missed.">                            for (int i = 0; i &lt; responseObj.length(); i++) {</span>
+                                try {
+<span class="nc" id="L464">                                    JSONObject jsonObject = responseObj.getJSONObject(i);</span>
+<span class="nc" id="L465">                                    Log.d(&quot;CURRENT SONG&quot;, jsonObject.getString(&quot;title&quot;));</span>
+<span class="nc" id="L466">                                    String songName = jsonObject.getString(&quot;title&quot;);</span>
+<span class="nc" id="L467">                                    String songGenre = jsonObject.getString(&quot;genre&quot;);</span>
+<span class="nc" id="L468">                                    String songId = jsonObject.getString(&quot;songId&quot;);</span>
+
+                                    // Create a ListItemObject and add it to the adapter
+<span class="nc" id="L471">                                    ListItemObject item = new ListItemObject(songName, songGenre, songId);</span>
+<span class="nc" id="L472">                                    songAdapter.add(item);</span>
+
+<span class="nc" id="L474">                                } catch (JSONException e) {</span>
+<span class="nc" id="L475">                                    e.printStackTrace();</span>
+<span class="nc" id="L476">                                }</span>
+                            }
+<span class="nc" id="L478">                        } catch (Exception e) {</span>
+<span class="nc" id="L479">                            e.printStackTrace();</span>
+<span class="nc" id="L480">                        }</span>
+<span class="nc" id="L481">                    }</span>
+                },
+<span class="nc" id="L483">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L486">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L487">                    }</span>
+                });
+
+<span class="nc" id="L490">        requestQueue.add(jsonObjReq);</span>
+<span class="nc" id="L491">    }</span>
+
+    /**
+     * Refreshes the song ListView when an item in the list changes,
+     * an item is added, or an item is deleted
+     */
+    private void updateCreatorSongs() {
+<span class="nc" id="L498">        songAdapter.clear();</span>
+<span class="nc" id="L499">        listCreatorSongs();</span>
+<span class="nc" id="L500">    }</span>
+
+    /**
+     * GET Request to list all albums from the user currently logged in.
+     * Then creates list item objects to be used by the List Adapter
+     */
+    private void listCreatorAlbums() {
+<span class="nc" id="L507">        JsonObjectRequest jsonObjReq = new JsonObjectRequest(</span>
+                Request.Method.GET,
+<span class="nc" id="L509">                URL + &quot;/artist/&quot; + User.getUserId() + &quot;/albums&quot;,</span>
+                null, // Pass null as the request body since it's a GET request
+<span class="nc" id="L511">                new Response.Listener&lt;JSONObject&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="nc" id="L514">                        Log.d(&quot;VOLLEY RESPONSE ALBUMS&quot;, response.toString());</span>
+
+                        try {
+<span class="nc" id="L517">                            JSONArray responseObj = response.getJSONArray(&quot;albums:&quot;);</span>
+<span class="nc" id="L518">                            Log.d(&quot;JSON ALBUM ARRAY&quot;, responseObj.toString());</span>
+
+                            // Parse the JSON array and add data to the adapter
+<span class="nc bnc" id="L521" title="All 2 branches missed.">                            for (int i = 0; i &lt; responseObj.length(); i++) {</span>
+                                try {
+<span class="nc" id="L523">                                    JSONObject jsonObject = responseObj.getJSONObject(i);</span>
+<span class="nc" id="L524">                                    Log.d(&quot;CURRENT ALBUM&quot;, jsonObject.getString(&quot;title&quot;));</span>
+<span class="nc" id="L525">                                    String albumName = jsonObject.getString(&quot;title&quot;);</span>
+<span class="nc" id="L526">                                    String albumId = jsonObject.getString(&quot;albumId&quot;);</span>
+
+                                    // Create a ListItemObject and add it to the adapter
+<span class="nc" id="L529">                                    ListItemObject item = new ListItemObject(albumName, albumId);</span>
+<span class="nc" id="L530">                                    albumAdapter.add(item);</span>
+
+<span class="nc" id="L532">                                } catch (JSONException e) {</span>
+<span class="nc" id="L533">                                    e.printStackTrace();</span>
+<span class="nc" id="L534">                                }</span>
+                            }
+<span class="nc" id="L536">                        } catch (Exception e) {</span>
+<span class="nc" id="L537">                            e.printStackTrace();</span>
+<span class="nc" id="L538">                        }</span>
+<span class="nc" id="L539">                    }</span>
+                },
+<span class="nc" id="L541">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L544">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L545">                    }</span>
+                });
+
+<span class="nc" id="L548">        requestQueue.add(jsonObjReq);</span>
+<span class="nc" id="L549">    }</span>
+
+    /**
+     * Refreshes the album ListView when an item in the list changes,
+     * an item is added, or an item is deleted
+     */
+    private void updateCreatorAlbums() {
+<span class="nc" id="L556">        albumAdapter.clear();</span>
+<span class="nc" id="L557">        listCreatorAlbums();</span>
+<span class="nc" id="L558">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

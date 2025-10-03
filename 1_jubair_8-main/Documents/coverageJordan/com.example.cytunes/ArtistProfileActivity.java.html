@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ArtistProfileActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.cytunes</a> &gt; <span class="el_source">ArtistProfileActivity.java</span></div><h1>ArtistProfileActivity.java</h1><pre class="source lang-java linenums">package com.example.cytunes;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ImageView;
+import android.widget.ListView;
+import android.widget.TextView;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.android.volley.Request;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.JsonObjectRequest;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * This view houses all of an artists songs and albums. This view is public to users and
+ * is accessible through the search screen. Selecting an item in the song or album list
+ * will take the user to the music player or album page, respectively.
+ * @author Jordan Rios
+ */
+<span class="nc" id="L34">public class ArtistProfileActivity extends AppCompatActivity {</span>
+    /**
+     * The user profile for the current artist
+     */
+    private ImageView artistProfileImage;
+    /**
+     * The username for the current artist
+     */
+    private TextView artistUsername;
+    /**
+     * ListViews housing the list of songs or albums
+     */
+    private ListView songsRecyclerView, albumsRecyclerView;
+    /**
+     * Used to GET artist id to populate artist information
+     */
+    private String artistID;
+    /**
+     * Virtual Machine URL for connecting to backend endpoints
+     */
+<span class="nc" id="L54">    private String URL = &quot;http://coms-3090-011.class.las.iastate.edu:8080&quot;;</span>
+
+    /**
+     * List Adapter for songs
+     */
+    private ArtistListAdapter songAdapter;
+    /**
+     * List Adapter for albums
+     */
+    private ArtistListAdapter albumAdapter;
+
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L68">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L69">        setContentView(R.layout.activity_artist_profile);</span>
+
+        //GET INTENT THAT STARTED THIS ACTIVITY, HOUSES ARTIST ID
+<span class="nc" id="L72">        Intent currentIntent = getIntent();</span>
+
+<span class="nc" id="L74">        artistID = currentIntent.getStringExtra(&quot;KEY_ARTISTID&quot;);</span>
+
+        // Initialize Views
+<span class="nc" id="L77">        artistProfileImage = findViewById(R.id.artistProfileImage);</span>
+<span class="nc" id="L78">        artistUsername = findViewById(R.id.artistUsername);</span>
+<span class="nc" id="L79">        songsRecyclerView = findViewById(R.id.songsRecyclerView);</span>
+<span class="nc" id="L80">        albumsRecyclerView = findViewById(R.id.albumsRecyclerView);</span>
+
+<span class="nc" id="L82">        setArtistUsername(artistID);</span>
+
+        // Initialize and set up Songs RecyclerView
+
+        // Initialize the adapter with an empty list (data will be added later)
+<span class="nc" id="L87">        songAdapter = new ArtistListAdapter(this, new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L88">        songsRecyclerView.setAdapter(songAdapter);</span>
+        //add data
+<span class="nc" id="L90">        listCreatorSongs();</span>
+
+        //Clicking on a song item sends user to music player to play song
+<span class="nc" id="L93">        songsRecyclerView.setOnItemClickListener(new AdapterView.OnItemClickListener() {</span>
+            @Override
+            public void onItemClick(AdapterView&lt;?&gt; adapterView, View view, int i, long l) {
+<span class="nc" id="L96">                String songID = songAdapter.getItem(i).getItemId();</span>
+<span class="nc" id="L97">                sendSongToPlayer(songID);</span>
+<span class="nc" id="L98">            }</span>
+        });
+
+        // Initialize the adapter with an empty list (data will be added later)
+<span class="nc" id="L102">        albumAdapter = new ArtistListAdapter(this, new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L103">        albumsRecyclerView.setAdapter(albumAdapter);</span>
+        //add data
+<span class="nc" id="L105">        listCreatorAlbums();</span>
+
+        //Clicking on an album item sends user to album page to list songs in the album
+<span class="nc" id="L108">        albumsRecyclerView.setOnItemClickListener(new AdapterView.OnItemClickListener() {</span>
+            @Override
+            public void onItemClick(AdapterView&lt;?&gt; adapterView, View view, int i, long l) {
+<span class="nc" id="L111">                int albumID = Integer.parseInt(albumAdapter.getItem(i).getItemId());</span>
+<span class="nc" id="L112">                sendToAlbumPage(albumID);</span>
+<span class="nc" id="L113">            }</span>
+        });
+
+<span class="nc" id="L116">    }</span>
+
+    /**
+     * Sets up the page to display artist information based on artists userID
+     * @param user_id
+     * Artists userID
+     */
+    private void setArtistUsername(String user_id) {
+<span class="nc" id="L124">        JsonObjectRequest jsonObjReq = new JsonObjectRequest(</span>
+                Request.Method.GET,
+                URL + &quot;/users/&quot; + user_id,
+                null,
+<span class="nc" id="L128">                new Response.Listener&lt;JSONObject&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="nc" id="L131">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try {
+<span class="nc" id="L133">                            artistUsername.setText(response.getJSONObject(&quot;user&quot;).getString(&quot;username&quot;));</span>
+<span class="nc" id="L134">                        } catch (JSONException e) {</span>
+<span class="nc" id="L135">                            throw new RuntimeException(e);</span>
+<span class="nc" id="L136">                        }</span>
+<span class="nc" id="L137">                    }</span>
+                },
+<span class="nc" id="L139">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L142">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L143">                    }</span>
+                })
+<span class="nc" id="L145">        { };</span>
+
+<span class="nc" id="L147">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonObjReq);</span>
+<span class="nc" id="L148">    }</span>
+
+    /**
+     * GET Request to list all songs from the artist the page is for.
+     * Then creates list item objects that are then used by the List Adapter
+     */
+    private void listCreatorSongs() {
+<span class="nc" id="L155">        JsonObjectRequest jsonObjReq = new JsonObjectRequest(</span>
+                Request.Method.GET,
+                URL + &quot;/artist/&quot; + artistID + &quot;/songs&quot;,
+                null, // Pass null as the request body since it's a GET request
+<span class="nc" id="L159">                new Response.Listener&lt;JSONObject&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="nc" id="L162">                        Log.d(&quot;VOLLEY RESPONSE SONGS&quot;, response.toString());</span>
+
+                        try {
+<span class="nc" id="L165">                            JSONArray responseObj = response.getJSONArray(&quot;song&quot;);</span>
+
+                            // Parse the JSON array and add data to the adapter
+<span class="nc bnc" id="L168" title="All 2 branches missed.">                            for (int i = 0; i &lt; responseObj.length(); i++) {</span>
+                                try {
+<span class="nc" id="L170">                                    JSONObject jsonObject = responseObj.getJSONObject(i);</span>
+<span class="nc" id="L171">                                    Log.d(&quot;CURRENT SONG&quot;, jsonObject.getString(&quot;title&quot;));</span>
+<span class="nc" id="L172">                                    String songName = jsonObject.getString(&quot;title&quot;);</span>
+<span class="nc" id="L173">                                    String songGenre = jsonObject.getString(&quot;genre&quot;);</span>
+<span class="nc" id="L174">                                    String songId = jsonObject.getString(&quot;songId&quot;);</span>
+
+                                    // Create a ListItemObject and add it to the adapter
+<span class="nc" id="L177">                                    ListItemObject item = new ListItemObject(songName, songGenre, songId);</span>
+<span class="nc" id="L178">                                    songAdapter.add(item);</span>
+
+<span class="nc" id="L180">                                } catch (JSONException e) {</span>
+<span class="nc" id="L181">                                    e.printStackTrace();</span>
+<span class="nc" id="L182">                                }</span>
+                            }
+<span class="nc" id="L184">                        } catch (Exception e) {</span>
+<span class="nc" id="L185">                            e.printStackTrace();</span>
+<span class="nc" id="L186">                        }</span>
+<span class="nc" id="L187">                    }</span>
+                },
+<span class="nc" id="L189">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L192">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L193">                    }</span>
+                });
+
+<span class="nc" id="L196">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonObjReq);</span>
+<span class="nc" id="L197">    }</span>
+
+    /**
+     * GET Request to list all albums from the artist the page is for.
+     * Creates list item objects that are then used by the List Adapter
+     */
+    private void listCreatorAlbums() {
+<span class="nc" id="L204">        JsonObjectRequest jsonObjReq = new JsonObjectRequest(</span>
+                Request.Method.GET,
+                URL + &quot;/artist/&quot; + artistID + &quot;/albums&quot;,
+                null, // Pass null as the request body since it's a GET request
+<span class="nc" id="L208">                new Response.Listener&lt;JSONObject&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="nc" id="L211">                        Log.d(&quot;VOLLEY RESPONSE ALBUMS&quot;, response.toString());</span>
+
+                        try {
+<span class="nc" id="L214">                            JSONArray responseObj = response.getJSONArray(&quot;albums:&quot;);</span>
+<span class="nc" id="L215">                            Log.d(&quot;JSON ALBUM ARRAY&quot;, responseObj.toString());</span>
+
+                            // Parse the JSON array and add data to the adapter
+<span class="nc bnc" id="L218" title="All 2 branches missed.">                            for (int i = 0; i &lt; responseObj.length(); i++) {</span>
+                                try {
+<span class="nc" id="L220">                                    JSONObject jsonObject = responseObj.getJSONObject(i);</span>
+<span class="nc" id="L221">                                    Log.d(&quot;CURRENT ALBUM&quot;, jsonObject.getString(&quot;title&quot;));</span>
+<span class="nc" id="L222">                                    String albumName = jsonObject.getString(&quot;title&quot;);</span>
+<span class="nc" id="L223">                                    String albumId = jsonObject.getString(&quot;albumId&quot;);</span>
+
+                                    // Create a ListItemObject and add it to the adapter
+<span class="nc" id="L226">                                    ListItemObject item = new ListItemObject(albumName, albumId);</span>
+<span class="nc" id="L227">                                    albumAdapter.add(item);</span>
+
+<span class="nc" id="L229">                                } catch (JSONException e) {</span>
+<span class="nc" id="L230">                                    e.printStackTrace();</span>
+<span class="nc" id="L231">                                }</span>
+                            }
+<span class="nc" id="L233">                        } catch (Exception e) {</span>
+<span class="nc" id="L234">                            e.printStackTrace();</span>
+<span class="nc" id="L235">                        }</span>
+<span class="nc" id="L236">                    }</span>
+                },
+<span class="nc" id="L238">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L241">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L242">                    }</span>
+                });
+
+<span class="nc" id="L245">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonObjReq);</span>
+<span class="nc" id="L246">    }</span>
+
+    /**
+     * Sends user to the music player to load the song using songID
+     * @param songId
+     * The songs ID, used to find correct song to play
+     */
+    private void sendSongToPlayer(String songId){
+<span class="nc" id="L254">        Intent intent = new Intent(ArtistProfileActivity.this, MusicPlayerActivity.class);</span>
+<span class="nc" id="L255">        intent.putExtra(&quot;KEY_SONGID&quot;, songId);</span>
+<span class="nc" id="L256">        startActivity(intent);</span>
+<span class="nc" id="L257">    }</span>
+
+    /**
+     * Sends user to the album page using albumID
+     * @param albumID
+     * The albums ID, used to find the correct album
+     */
+    private void sendToAlbumPage(int albumID) {
+<span class="nc" id="L265">        Intent intent = new Intent(ArtistProfileActivity.this, AlbumActivity.class);</span>
+<span class="nc" id="L266">        intent.putExtra(&quot;KEY_ALBUMID&quot;, albumID);</span>
+<span class="nc" id="L267">        startActivity(intent);</span>
+<span class="nc" id="L268">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

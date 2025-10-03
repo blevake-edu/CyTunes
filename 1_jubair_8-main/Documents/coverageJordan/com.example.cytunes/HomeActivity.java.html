@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HomeActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.cytunes</a> &gt; <span class="el_source">HomeActivity.java</span></div><h1>HomeActivity.java</h1><pre class="source lang-java linenums">package com.example.cytunes;
+
+import android.annotation.SuppressLint;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import android.util.Log;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.cardview.widget.CardView;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.NetworkResponse;
+import com.android.volley.Request;
+import com.android.volley.RequestQueue;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.Volley;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.navigation.NavigationBarView;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+
+//import okhttp3.MediaType;
+//import okhttp3.MultipartBody;
+//import okhttp3.OkHttpClient;
+//import okhttp3.RequestBody;
+//import okhttp3.ResponseBody;
+//import retrofit2.Call;
+//import retrofit2.Callback;
+//import retrofit2.Retrofit;
+//import retrofit2.converter.gson.GsonConverterFactory;
+
+
+
+<span class="fc" id="L61">public class HomeActivity extends BaseActivity {</span>
+
+    /* Declarations */
+    private CardView profileHeader;
+    private TextView success;
+    private TextView artistNews;
+    private final static String URL_JSON_REQ = &quot;http://coms-3090-011.class.las.iastate.edu:8080/songs/1&quot;; //used for testing with song 1
+    private final static String URL_JSON_POSTTEST = &quot;http://coms-3090-011.class.las.iastate.edu:8080/songs&quot;;
+    private final static String PLAIN_URL = &quot;http://coms-3090-011.class.las.iastate.edu:8080&quot;;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L73">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L74">        EdgeToEdge.enable(this);</span>
+<span class="fc" id="L75">        setContentView(R.layout.activity_home);</span>
+<span class="fc" id="L76">        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.activity_home), (v, insets) -&gt; {</span>
+<span class="fc" id="L77">            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());</span>
+<span class="fc" id="L78">            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);</span>
+<span class="fc" id="L79">            return insets;</span>
+        });
+
+<span class="fc" id="L82">        profileHeader = findViewById(R.id.profile_header);</span>
+
+<span class="fc" id="L84">        profileHeader.setOnClickListener(v -&gt; navigateTo(ProfileActivity.class));</span>
+
+<span class="fc" id="L86">        this.homeNavButton = findViewById(R.id.home_btn);</span>
+<span class="fc" id="L87">        this.searchNavButton = findViewById(R.id.search_btn);</span>
+<span class="fc" id="L88">        this.libraryNavButton = findViewById(R.id.userLibrary_btn);</span>
+
+
+<span class="pc" id="L91">        this.homeNavButton.setOnClickListener(v -&gt; navigateTo(HomeActivity.class));</span>
+<span class="pc" id="L92">        this.searchNavButton.setOnClickListener(v -&gt; navigateTo(SearchSongsActivity.class));</span>
+<span class="fc" id="L93">        this.libraryNavButton.setOnClickListener(v -&gt; navigateTo(UserLibraryActivity.class));</span>
+
+<span class="fc" id="L95">        Button devButton = findViewById(R.id.dev_button);</span>
+<span class="pc" id="L96">        devButton.setOnClickListener(v -&gt; navigateTo(CreatorDashboardActivity.class));</span>
+
+<span class="fc" id="L98">        Button sessionButton = findViewById(R.id.session_button);</span>
+<span class="fc" id="L99">        sessionButton.setOnClickListener(v -&gt; navigateTo(ListenSessionActivity.class));</span>
+
+<span class="fc" id="L101">        artistNews = findViewById(R.id.artistNews);</span>
+<span class="fc" id="L102">        success = findViewById(R.id.successTester);</span>
+<span class="fc" id="L103">    }</span>
+
+
+    /* GET Request Method: To show song title on home page */
+    private void makeJSONObjReq() {
+<span class="nc" id="L108">        JsonObjectRequest jsonObjReq = new JsonObjectRequest(</span>
+                Request.Method.GET,
+                URL_JSON_REQ, /* temporarily hardcoded */
+                null,
+<span class="nc" id="L112">                new Response.Listener&lt;JSONObject&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="nc" id="L115">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try{
+<span class="nc" id="L117">                            artistNews.setText(response.toString());</span>
+<span class="nc" id="L118">                            JSONObject songObj = response.getJSONObject(&quot;song&quot;);</span>
+<span class="nc" id="L119">                            String songName = songObj.getString(&quot;title&quot;);</span>
+<span class="nc" id="L120">                            artistNews.setText(&quot;Song Tile:  &quot; + songName);</span>
+<span class="nc" id="L121">                        }catch(Exception e){</span>
+<span class="nc" id="L122">                            e.printStackTrace();</span>
+<span class="nc" id="L123">                            artistNews.setText(&quot;error get failed&quot;);</span>
+<span class="nc" id="L124">                        }</span>
+<span class="nc" id="L125">                    }</span>
+                },
+<span class="nc" id="L127">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L130">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L131">                    }</span>
+                }
+        );
+
+<span class="nc" id="L135">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonObjReq);</span>
+<span class="nc" id="L136">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

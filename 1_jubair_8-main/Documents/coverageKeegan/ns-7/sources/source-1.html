@@ -1,0 +1,319 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > PlaylistController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.coms309.roundtrip.playlists</a>
+</div>
+
+<h1>Coverage Summary for Class: PlaylistController (com.coms309.roundtrip.playlists)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">PlaylistController</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    11.1%
+  </span>
+  <span class="absValue">
+    (1/9)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    1.5%
+  </span>
+  <span class="absValue">
+    (1/68)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.coms309.roundtrip.playlists;
+&nbsp;
+&nbsp;import com.coms309.roundtrip.user.User;
+&nbsp;import com.coms309.roundtrip.user.UserService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.media.Content;
+&nbsp;import io.swagger.v3.oas.annotations.media.Schema;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponse;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponses;
+&nbsp;import org.springframework.beans.factory.annotation.Autowired;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.HashMap;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Map;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;@RestController
+<b class="fc">&nbsp;public class PlaylistController {</b>
+&nbsp;
+&nbsp;    @Autowired
+&nbsp;    private PlaylistService playlistService;
+&nbsp;
+&nbsp;    @Autowired
+&nbsp;    private UserService userService;
+&nbsp;
+&nbsp;    // List all playlists
+&nbsp;    @Operation(summary = &quot;Get all Playlists&quot;, description = &quot;Returns list of all playlists.&quot;)
+&nbsp;    @GetMapping(path=&quot;/playlists&quot;)
+&nbsp;    public List&lt;Playlists&gt; getAllPlaylists() {
+<b class="nc">&nbsp;        return playlistService.getAllPlaylists();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;
+&nbsp;    //List all shared playlists
+&nbsp;    @Operation(summary = &quot;Get all shared playlists&quot;, description = &quot;Return list of all playlists that are shared.&quot;)
+&nbsp;    @GetMapping(path=&quot;/playlists/shared&quot;)
+<b class="nc">&nbsp;    public List&lt;Playlists&gt; getAllPlaylistsShared() {return playlistService.getAllSharedPlaylists();}</b>
+&nbsp;
+&nbsp;    // Get playlist by id
+&nbsp;    @Operation(summary = &quot;Get the details of a specific playlist&quot;, description = &quot;Returns the playlist with the associated id.&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Successfully found playlist&quot;,
+&nbsp;                    content = @Content(mediaType = &quot;application/json&quot;, schema = @Schema(implementation = Playlists.class))
+&nbsp;            ),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;Not found&quot;)
+&nbsp;    })
+&nbsp;    @GetMapping(path=&quot;/playlists/{id}&quot;)
+&nbsp;    public Map&lt;String, Object&gt; getPlaylist(@PathVariable Long id){
+<b class="nc">&nbsp;        Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</b>
+<b class="nc">&nbsp;        Optional&lt;Playlists&gt; existPlaylistOptional = Optional.ofNullable(playlistService.getPlaylist(id));</b>
+<b class="nc">&nbsp;        if(existPlaylistOptional.isPresent()){</b>
+<b class="nc">&nbsp;            Playlists existPlaylist = existPlaylistOptional.get();</b>
+&nbsp;
+<b class="nc">&nbsp;            response.put(&quot;playlist&quot;, existPlaylist);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;        } else {
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;Playlist not found with id: &quot; + id);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;404&quot;);</b>
+&nbsp;        }
+<b class="nc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;
+&nbsp;    // Create new playlist with name and owner
+&nbsp;    @Operation(summary = &quot;Create a new playlist&quot;, description = &quot;Creates a new playlist&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Success&quot;),
+&nbsp;            @ApiResponse(responseCode = &quot;409&quot;, description = &quot;Playlist with title and owner already exist&quot;)
+&nbsp;    })
+&nbsp;    @PostMapping(path = &quot;/playlists&quot;)
+&nbsp;    public Map&lt;String, String&gt; addPlaylist(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = &quot;Attributes for new playlist&quot;,
+&nbsp;            required = true, content = @Content(mediaType = &quot;application/json&quot;, schema = @Schema(example = &quot;{ \&quot;name\&quot;: \&quot;Playlist Test\&quot;, \&quot;owner\&quot;: { \&quot;id\&quot;: 1 }, \&quot;shared\&quot;: false }&quot;)))
+&nbsp;                                               @RequestBody Playlists playlist){
+<b class="nc">&nbsp;        Map&lt;String, String&gt; response = new HashMap&lt;&gt;();</b>
+&nbsp;
+<b class="nc">&nbsp;        Optional&lt;Playlists&gt; existPlaylist = playlistService.getPlaylistByNameAndOwner(playlist.getName(), playlist.getOwner());</b>
+&nbsp;
+<b class="nc">&nbsp;        if (existPlaylist.isPresent()){</b>
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;Playlist with this title and owner already exists.&quot;);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;409&quot;);</b>
+&nbsp;        } else {
+<b class="nc">&nbsp;            playlistService.addPlaylist(playlist);</b>
+&nbsp;
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;Playlist posted.&quot;);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // Update playlist
+&nbsp;    @Operation(summary = &quot;Update a playlist&quot;, description = &quot;Updates a playlist&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Success&quot;),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;Playlist not found&quot;)
+&nbsp;    })
+&nbsp;    @PutMapping(&quot;/playlists/{id}&quot;)
+&nbsp;    public Map&lt;String, String&gt; updatePlaylist(@PathVariable long id,
+&nbsp;                                              @io.swagger.v3.oas.annotations.parameters.RequestBody( description = &quot;Details of the playlist to be updated&quot;, required = true,
+&nbsp;            content = @Content(mediaType = &quot;application/json&quot;, schema = @Schema(example = &quot;{ \&quot;name\&quot;: \&quot;Playlist Test\&quot;, \&quot;owner\&quot;: { \&quot;id\&quot;: 1 }, \&quot;shared\&quot;: false }&quot;)) ) @RequestBody Playlists request){
+<b class="nc">&nbsp;        Map&lt;String, String&gt; response = new HashMap&lt;&gt;();</b>
+&nbsp;
+<b class="nc">&nbsp;        Optional&lt;Playlists&gt; existPlaylistOptional = Optional.ofNullable(playlistService.getPlaylist(id));</b>
+&nbsp;
+<b class="nc">&nbsp;        if(existPlaylistOptional.isPresent()){</b>
+<b class="nc">&nbsp;            Playlists existPlaylist = existPlaylistOptional.get();</b>
+&nbsp;
+<b class="nc">&nbsp;            existPlaylist.setName(request.getName());</b>
+<b class="nc">&nbsp;            existPlaylist.setOwner(request.getOwner());</b>
+<b class="nc">&nbsp;            existPlaylist.setShared(request.getShared());;</b>
+&nbsp;
+<b class="nc">&nbsp;            playlistService.addPlaylist(existPlaylist);</b>
+&nbsp;
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;Playlist updated.&quot;);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;        } else {
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;Playlist not found with id: &quot; + id);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;404&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;
+&nbsp;    @Operation( summary = &quot;Share an existing playlist&quot;, description = &quot;Shares a playlist by setting its shared status to true and associating it with a user.&quot; )
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Playlist shared successfully&quot;, content = @Content(mediaType = &quot;application/json&quot;, schema = @Schema(implementation = Map.class))),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;Playlist not found&quot;, content = @Content(mediaType = &quot;application/json&quot;)),
+&nbsp;            @ApiResponse(responseCode = &quot;500&quot;, description = &quot;Internal server error&quot;, content = @Content(mediaType = &quot;application/json&quot;)) })
+&nbsp;    @PutMapping(&quot;/playlists/shared/{userId}/{playlistId}&quot;)
+&nbsp;    public Map&lt;String, String&gt; sharePlaylist(@PathVariable Long userId, @PathVariable Long playlistId){
+<b class="nc">&nbsp;        Map&lt;String, String&gt; response = new HashMap&lt;&gt;();</b>
+&nbsp;
+<b class="nc">&nbsp;        Optional&lt;Playlists&gt; existPlaylistOptional = Optional.ofNullable(playlistService.getPlaylist(playlistId));</b>
+&nbsp;
+<b class="nc">&nbsp;        if(existPlaylistOptional.isPresent()){</b>
+<b class="nc">&nbsp;            Playlists existPlaylist = existPlaylistOptional.get();</b>
+&nbsp;
+<b class="nc">&nbsp;            existPlaylist.setShared(true);</b>
+&nbsp;
+&nbsp;
+<b class="nc">&nbsp;            playlistService.addSharedPlaylist(playlistId, userId);</b>
+&nbsp;
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;Playlist shared.&quot;);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;        } else {
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;Playlist not found with id: &quot; + playlistId);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;404&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;
+&nbsp;    /**
+&nbsp;     *
+&nbsp;     * @param playlistId
+&nbsp;     * @param shared
+&nbsp;     * @return
+&nbsp;     */
+&nbsp;    @Operation( summary = &quot;Update the shared status of a playlist&quot;, description = &quot;Updates the shared status of a playlist by its ID and returns a confirmation message&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Share status updated successfully&quot;, content = @Content(mediaType = &quot;application/json&quot;, schema = @Schema(implementation = Map.class))),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;Playlist or User not found&quot;, content = @Content(mediaType = &quot;application/json&quot;)),
+&nbsp;            @ApiResponse(responseCode = &quot;500&quot;, description = &quot;Internal server error&quot;, content = @Content(mediaType = &quot;application/json&quot;)) })
+&nbsp;    @PutMapping(&quot;playlists/update/{playlistId}&quot;)
+&nbsp;    public Map&lt;String, String&gt; updateSharedStatus(
+&nbsp;                                                  @PathVariable Long playlistId,
+&nbsp;                                                  @RequestParam Boolean shared
+&nbsp;                                                ) {
+<b class="nc">&nbsp;        Map&lt;String, String&gt; response = new HashMap&lt;&gt;();</b>
+&nbsp;
+<b class="nc">&nbsp;        Optional&lt;Playlists&gt; existPlaylistOptional = Optional.ofNullable(playlistService.getPlaylist(playlistId));</b>
+<b class="nc">&nbsp;        Long userId = existPlaylistOptional.get().getOwner().getId();</b>
+<b class="nc">&nbsp;        Optional&lt;User&gt; existUserOptional = Optional.ofNullable(userService.getUser(userId));</b>
+<b class="nc">&nbsp;        if(existPlaylistOptional.isPresent()){</b>
+<b class="nc">&nbsp;            if(existUserOptional.isPresent()){</b>
+<b class="nc">&nbsp;                playlistService.updateSharedStatus(playlistId, userId, shared);</b>
+<b class="nc">&nbsp;                response.put(&quot;message&quot;, &quot;Share status updated.&quot;);</b>
+<b class="nc">&nbsp;                response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;            } else {
+<b class="nc">&nbsp;                response.put(&quot;message&quot;, &quot;User not found with id: &quot; + userId);</b>
+<b class="nc">&nbsp;                response.put(&quot;status&quot;, &quot;404&quot;);</b>
+&nbsp;            }
+&nbsp;        } else {
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;Playlist not found with id&quot; + playlistId);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;404&quot;);</b>
+&nbsp;        }
+<b class="nc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // Delete playlist
+&nbsp;    @Operation( summary = &quot;Delete an existing playlist&quot;, description = &quot;Deletes a playlist by its ID and returns a confirmation message&quot; )
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Playlist deleted successfully&quot;, content = @Content(mediaType = &quot;application/json&quot;, schema = @Schema(implementation = Map.class))),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;Playlist not found&quot;, content = @Content(mediaType = &quot;application/json&quot;)),
+&nbsp;            @ApiResponse(responseCode = &quot;500&quot;, description = &quot;Internal server error&quot;, content = @Content(mediaType = &quot;application/json&quot;)) })
+&nbsp;    @DeleteMapping(&quot;/playlists/{id}&quot;)
+&nbsp;    public Map&lt;String, String&gt; deletePlaylist(@PathVariable long id){
+<b class="nc">&nbsp;        Map&lt;String, String&gt; response = new HashMap&lt;&gt;();</b>
+&nbsp;
+<b class="nc">&nbsp;        Optional&lt;Playlists&gt; existPlaylistOptional = Optional.ofNullable(playlistService.getPlaylist(id));</b>
+<b class="nc">&nbsp;        if(existPlaylistOptional.isPresent()){</b>
+<b class="nc">&nbsp;            playlistService.deletePlaylist(id);</b>
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;Playlist deleted.&quot;);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;        } else {
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;Playlist not found with id: &quot; + id);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;404&quot;);</b>
+&nbsp;        }
+<b class="nc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;    
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2024-12-03 19:23</div>
+</div>
+</body>
+</html>

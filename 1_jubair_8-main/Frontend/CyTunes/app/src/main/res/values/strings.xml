@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">CyTunes</string>
+    <string name="menu_search">Search Songs</string>
+    <string name="menu_home">Home</string>
+    <string name="menu_library">My Library</string>
+    <string name="search_header">Search Songs</string>
+</resources>

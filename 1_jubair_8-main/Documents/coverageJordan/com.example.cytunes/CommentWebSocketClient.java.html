@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CommentWebSocketClient.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.cytunes</a> &gt; <span class="el_source">CommentWebSocketClient.java</span></div><h1>CommentWebSocketClient.java</h1><pre class="source lang-java linenums">package com.example.cytunes;
+
+import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.handshake.ServerHandshake;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.net.URI;
+import android.os.Handler;
+
+/**
+ * Class that manages the websocket details of comments
+ * @author Allison
+ */
+public class CommentWebSocketClient extends WebSocketClient {
+
+    /**
+     * Handler that helps manage the threads
+     */
+    private Handler handler;
+
+    /**
+     * MusicPlayerActivity instance that helps connect the websocket actions and Comment class
+     */
+    private MusicPlayerActivity musicPlayerActivity;
+
+    /**
+     * Websocket constructor
+     * @param serverUri the websocket &quot;url&quot;
+     * @param handler
+     * @param musicPlayerActivity
+     */
+    public CommentWebSocketClient(URI serverUri, Handler handler, MusicPlayerActivity musicPlayerActivity) {
+<span class="nc" id="L34">        super(serverUri);</span>
+<span class="nc" id="L35">        this.handler = handler;</span>
+<span class="nc" id="L36">        this.musicPlayerActivity = musicPlayerActivity;</span>
+<span class="nc" id="L37">    }</span>
+
+    /**
+     * What to do when the websocket connects: print a successful message
+     * @param handshakedata The handshake of the websocket instance
+     */
+    @Override
+    public void onOpen(ServerHandshake handshakedata) {
+<span class="nc" id="L45">        System.out.println(&quot;Connected to WebSocket server&quot;);</span>
+<span class="nc" id="L46">    }</span>
+
+    /**
+     * What to do when a message is sent through the websocket: print
+     * a sucessful message, create a Comment from the message, add the
+     * Comment into MusicPlayerActivity.
+     * @param message The UTF-8 decoded message that was received.
+     */
+    @Override
+    public void onMessage(String message) {
+        // Handle incoming messages from the server
+<span class="nc" id="L57">        System.out.println(&quot;Received message: &quot; + message);</span>
+
+<span class="nc" id="L59">        Comment newComment = parseMessageToComment(message);</span>
+<span class="nc" id="L60">        handler.post(new Runnable() {</span>
+            @Override
+            public void run(){
+<span class="nc bnc" id="L63" title="All 2 branches missed.">                if(musicPlayerActivity != null){</span>
+<span class="nc" id="L64">                    musicPlayerActivity.addCommentToChat(newComment);</span>
+                }
+<span class="nc" id="L66">            }</span>
+        });
+<span class="nc" id="L68">    }</span>
+
+    /**
+     * Parses the text message into a complete Comment object.
+     * @param message a String representation of what the user typed directly
+     * @return a new Comment
+     */
+    private Comment parseMessageToComment(String message){
+        // You can parse the message if it's JSON or display it in the app
+        try {
+<span class="nc" id="L78">            JSONObject jsonObject = new JSONObject(message);</span>
+<span class="nc" id="L79">            String commentText = jsonObject.getString(&quot;commentText&quot;);</span>
+<span class="nc" id="L80">            String username = jsonObject.getString(&quot;username&quot;);</span>
+<span class="nc" id="L81">            String emoji = jsonObject.optString(&quot;emoji&quot;, &quot;&quot;);</span>
+<span class="nc" id="L82">            String timestamp = jsonObject.optString(&quot;timestamp&quot;, &quot;&quot;);</span>
+<span class="nc" id="L83">            return new Comment(commentText, username, emoji, timestamp);</span>
+<span class="nc" id="L84">        } catch (JSONException e) {</span>
+<span class="nc" id="L85">            e.printStackTrace();</span>
+<span class="nc" id="L86">            return null;</span>
+        }
+    }
+
+    /**
+     * What to do when the websocket closes: print a message
+     * @param code
+     *            The codes can be looked up here: {@link CloseFrame}
+     * @param reason
+     *            Additional information string
+     * @param remote
+     *            Returns whether or not the closing of the connection was initiated by the remote host.
+     */
+    @Override
+    public void onClose(int code, String reason, boolean remote) {
+<span class="nc" id="L101">        System.out.println(&quot;Disconnected from WebSocket server: &quot; + reason);</span>
+<span class="nc" id="L102">    }</span>
+
+    /**
+     * What to do when the websocket encounters an error: print why
+     * @param ex The exception causing this error
+     */
+    @Override
+    public void onError(Exception ex) {
+<span class="nc" id="L110">        ex.printStackTrace();</span>
+<span class="nc" id="L111">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

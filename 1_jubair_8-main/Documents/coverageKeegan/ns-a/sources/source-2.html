@@ -1,0 +1,405 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > UserController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.coms309.roundtrip.user</a>
+</div>
+
+<h1>Coverage Summary for Class: UserController (com.coms309.roundtrip.user)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">UserController</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    50%
+  </span>
+  <span class="absValue">
+    (5/10)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    44.4%
+  </span>
+  <span class="absValue">
+    (48/108)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.coms309.roundtrip.user;
+&nbsp;
+&nbsp;import com.coms309.roundtrip.songs.Songs;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.media.Content;
+&nbsp;import io.swagger.v3.oas.annotations.media.Schema;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponse;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponses;
+&nbsp;import org.springframework.beans.factory.annotation.Autowired;
+&nbsp;import org.springframework.http.HttpHeaders;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.MediaType;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;import org.springframework.web.multipart.MultipartFile;
+&nbsp;
+&nbsp;import java.io.IOException;
+&nbsp;import java.util.HashMap;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Map;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;@RestController
+<b class="fc">&nbsp;public class UserController {</b>
+&nbsp;
+&nbsp;    @Autowired
+&nbsp;    private UserService userService;
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Get all users&quot;, description = &quot;Returns List of all users.&quot;)
+&nbsp;    @GetMapping(path=&quot;/users&quot;)
+&nbsp;    public List&lt;User&gt; getAllUser(){
+<b class="nc">&nbsp;        return userService.getAllUsers();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Get details of specific user&quot;, description = &quot;Returns the details of a user&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Successfully found user&quot;,
+&nbsp;                    content = @Content(mediaType = &quot;application/json&quot;, schema = @Schema(implementation = User.class))
+&nbsp;            ),
+&nbsp;            @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Not found&quot;)
+&nbsp;    })
+&nbsp;    @GetMapping(path=&quot;/users/{id}&quot;)
+&nbsp;    public Map&lt;String, Object&gt; getUser(@PathVariable Long id){
+<b class="nc">&nbsp;        Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</b>
+<b class="nc">&nbsp;        Optional&lt;User&gt; existUserOptional = Optional.ofNullable(userService.getUser(id));</b>
+<b class="nc">&nbsp;        if(existUserOptional.isPresent()){</b>
+<b class="nc">&nbsp;            User existUser = existUserOptional.get();</b>
+&nbsp;
+<b class="nc">&nbsp;            response.put(&quot;user&quot;, existUser);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;        }else {
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;User not found with id: &quot; + id);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;404&quot;);</b>
+&nbsp;        }
+<b class="nc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Get user by email&quot;, description = &quot;Returns a user by their email address&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Success&quot;,
+&nbsp;                    content = @Content(mediaType = &quot;application/json&quot;, schema = @Schema(implementation = User.class))),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;User not found with that email&quot;)
+&nbsp;    })
+&nbsp;    @GetMapping(path=&quot;/users/email/{email}&quot;)
+&nbsp;    public Map&lt;String, Object&gt; getUserByEmail(@PathVariable String email){
+<b class="nc">&nbsp;        Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</b>
+<b class="nc">&nbsp;        Optional&lt;User&gt; existUserOptional = Optional.ofNullable(userService.getUserByEmail(email));</b>
+<b class="nc">&nbsp;        if(existUserOptional.isPresent()){</b>
+<b class="nc">&nbsp;            User existUser = existUserOptional.get();</b>
+&nbsp;
+<b class="nc">&nbsp;            response.put(&quot;user&quot;, existUser);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;        } else {
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;User not found with email: &quot; + email);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;404&quot;);</b>
+&nbsp;        }
+<b class="nc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Get user by username&quot;, description = &quot;Returns a user by their username&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Success&quot;,
+&nbsp;                    content = @Content(mediaType = &quot;application/json&quot;, schema = @Schema(implementation = User.class))),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;User not found with that username&quot;)
+&nbsp;    })
+&nbsp;    @GetMapping(path=&quot;/users/username/{username}&quot;)
+&nbsp;    public Map&lt;String, Object&gt; getUserByUsername(@PathVariable String username){
+<b class="fc">&nbsp;        Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</b>
+<b class="fc">&nbsp;        Optional&lt;User&gt; existUserOptional = Optional.ofNullable(userService.getUserByUsername(username));</b>
+<b class="fc">&nbsp;        if(existUserOptional.isPresent()){</b>
+<b class="fc">&nbsp;            User existUser = existUserOptional.get();</b>
+&nbsp;
+<b class="fc">&nbsp;            response.put(&quot;user&quot;, existUser);</b>
+<b class="fc">&nbsp;            response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;        } else {
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;User not found with username: &quot; + username);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;404&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Returns the binary data (pic) of a user&quot;, description = &quot;Provided a userId, this method will return the profile pic of that user.&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Successfully returned the song data&quot;,
+&nbsp;                    content = @Content(mediaType = &quot;application/octet-stream&quot;)),
+&nbsp;            @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid song ID&quot;,
+&nbsp;                    content = @Content(mediaType = &quot;application/json&quot;)),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;Song not found&quot;,
+&nbsp;                    content = @Content(mediaType = &quot;application/json&quot;)),
+&nbsp;            @ApiResponse(responseCode = &quot;500&quot;, description = &quot;Internal server error&quot;,
+&nbsp;                    content = @Content(mediaType = &quot;application/json&quot;))
+&nbsp;    })
+&nbsp;    @GetMapping(&quot;/users/{userId}/pic&quot;)
+&nbsp;    public ResponseEntity&lt;byte[]&gt; getUserPic(@PathVariable Long userId) {
+<b class="nc">&nbsp;        User user = userService.getUser(userId);</b>
+<b class="nc">&nbsp;        byte[] picture = user.getProfilePic();</b>
+&nbsp;
+<b class="nc">&nbsp;        HttpHeaders headers = new HttpHeaders();</b>
+<b class="nc">&nbsp;        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);</b>
+<b class="nc">&nbsp;        headers.setContentDispositionFormData(&quot;attachment&quot;, user.getFilePath());</b>
+<b class="nc">&nbsp;        return new ResponseEntity&lt;&gt;(picture, headers, HttpStatus.OK);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Add a new user&quot;, description = &quot;Creates a new user&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Success&quot;),
+&nbsp;            @ApiResponse(responseCode = &quot;409&quot;, description = &quot;Email/username in use&quot;),
+&nbsp;            @ApiResponse(responseCode = &quot;500&quot;, description = &quot;File upload failed&quot;, content = @Content(mediaType = &quot;application/json&quot;))
+&nbsp;    })
+&nbsp;    @PostMapping(path = &quot;/users&quot;, consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+&nbsp;    public Map&lt;String, String&gt; addUser(
+&nbsp;            @RequestParam(&quot;file&quot;)MultipartFile file,
+&nbsp;            @RequestParam(&quot;First name&quot;) String firstname,
+&nbsp;            @RequestParam(&quot;Last name&quot;) String lastname,
+&nbsp;            @RequestParam(&quot;Username&quot;) String username,
+&nbsp;            @RequestParam(&quot;Email&quot;) String email,
+&nbsp;            @RequestParam(&quot;Password&quot;) String password,
+&nbsp;            @RequestParam(&quot;User role&quot;) UserRole role
+&nbsp;            ) throws IOException {
+<b class="fc">&nbsp;        Map&lt;String, String&gt; response = new HashMap&lt;&gt;();</b>
+&nbsp;
+<b class="fc">&nbsp;        Optional&lt;User&gt; existUser = Optional.ofNullable(userService.getUserByEmail(email));</b>
+<b class="fc">&nbsp;        Optional&lt;User&gt; existUser2 = Optional.ofNullable(userService.getUserByUsername(username));</b>
+&nbsp;
+<b class="fc">&nbsp;        if (existUser.isPresent()){</b>
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;Email in use.&quot;);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;409&quot;);</b>
+<b class="fc">&nbsp;        } else if (existUser2.isPresent()) {</b>
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;username in use&quot;);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;409&quot;);</b>
+&nbsp;        } else {
+<b class="fc">&nbsp;            User user = new User(firstname, lastname, username, email, password, role, file.getBytes(), file.getOriginalFilename());</b>
+<b class="fc">&nbsp;            userService.addUser(user);</b>
+&nbsp;
+<b class="fc">&nbsp;            response.put(&quot;message&quot;, &quot;User posted.&quot;);</b>
+<b class="fc">&nbsp;            response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Update a user&quot;, description = &quot;Updates a user&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Success&quot;),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;User not found&quot;),
+&nbsp;            @ApiResponse(responseCode = &quot;500&quot;, description = &quot;File upload failed&quot;)
+&nbsp;    })
+&nbsp;    @PutMapping(path = &quot;/users/{id}&quot;, consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+&nbsp;    public Map&lt;String, String&gt; updateUser(
+&nbsp;            @PathVariable Long id,
+&nbsp;            @RequestParam(value = &quot;file&quot;, required = false) MultipartFile file,
+&nbsp;            @RequestParam(value = &quot;First name&quot;, required = false) String firstname,
+&nbsp;            @RequestParam(value = &quot;Last name&quot;, required = false) String lastname,
+&nbsp;            @RequestParam(value = &quot;Username&quot;, required = false) String username,
+&nbsp;            @RequestParam(value = &quot;Email&quot;, required = false) String email,
+&nbsp;            @RequestParam(value = &quot;Password&quot;, required = false) String password,
+&nbsp;            @RequestParam(value = &quot;User role&quot;, required = false) UserRole role) throws IOException {
+&nbsp;
+<b class="nc">&nbsp;        Map&lt;String, String&gt; response = new HashMap&lt;&gt;();</b>
+&nbsp;
+<b class="nc">&nbsp;        Optional&lt;User&gt; userOptional = Optional.ofNullable(userService.getUser(id));</b>
+&nbsp;
+<b class="nc">&nbsp;        if (userOptional.isPresent()) {</b>
+<b class="nc">&nbsp;            User user = userOptional.get();</b>
+&nbsp;
+<b class="nc">&nbsp;            if (firstname != null) {</b>
+<b class="nc">&nbsp;                user.setFirstname(firstname);</b>
+&nbsp;            }
+<b class="nc">&nbsp;            if (lastname != null) {</b>
+<b class="nc">&nbsp;                user.setLastname(lastname);</b>
+&nbsp;            }
+<b class="nc">&nbsp;            if (username != null) {</b>
+<b class="nc">&nbsp;                user.setUsername(username);</b>
+&nbsp;            }
+<b class="nc">&nbsp;            if (email != null) {</b>
+<b class="nc">&nbsp;                user.setEmail(email);</b>
+&nbsp;            }
+<b class="nc">&nbsp;            if (password != null) {</b>
+<b class="nc">&nbsp;                user.setPassword(password);</b>
+&nbsp;            }
+<b class="nc">&nbsp;            if (role != null) {</b>
+<b class="nc">&nbsp;                user.setUserRole(role);</b>
+&nbsp;            }
+<b class="nc">&nbsp;            if (file != null &amp;&amp; !file.isEmpty()) {</b>
+<b class="nc">&nbsp;                user.setProfilePic(file.getBytes());</b>
+<b class="nc">&nbsp;                user.setFilePath(file.getOriginalFilename());</b>
+&nbsp;            }
+&nbsp;
+<b class="nc">&nbsp;            userService.addUser(user);</b>
+&nbsp;
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;User updated.&quot;);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;        } else {
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;User not found.&quot;);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;404&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Update a user by email&quot;, description = &quot;Updates a user by email&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Success&quot;),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;User not found with that email&quot;),
+&nbsp;            @ApiResponse(responseCode = &quot;500&quot;, description = &quot;File upload failed&quot;)
+&nbsp;    })
+&nbsp;    @PutMapping(&quot;/users/email/{emailPath}&quot;)
+&nbsp;    public Map&lt;String, String&gt; updateUserWithEmail(
+&nbsp;            @PathVariable String emailPath,
+&nbsp;            @RequestParam(value = &quot;file&quot;, required = false) MultipartFile file,
+&nbsp;            @RequestParam(value = &quot;First name&quot;, required = false) String firstname,
+&nbsp;            @RequestParam(value = &quot;Last name&quot;, required = false) String lastname,
+&nbsp;            @RequestParam(value = &quot;Username&quot;, required = false) String username,
+&nbsp;            @RequestParam(value = &quot;Email&quot;, required = false) String email,
+&nbsp;            @RequestParam(value = &quot;Password&quot;, required = false) String password,
+&nbsp;            @RequestParam(value = &quot;User role&quot;, required = false) UserRole role) throws IOException {
+<b class="fc">&nbsp;        Map&lt;String, String&gt; response = new HashMap&lt;&gt;();</b>
+&nbsp;
+<b class="fc">&nbsp;        Optional&lt;User&gt; userOptional = Optional.ofNullable(userService.getUserByEmail(emailPath));</b>
+&nbsp;
+<b class="fc">&nbsp;        if (userOptional.isPresent()) {</b>
+<b class="fc">&nbsp;            User user = userOptional.get();</b>
+&nbsp;
+<b class="fc">&nbsp;            if (firstname != null) {</b>
+<b class="fc">&nbsp;                user.setFirstname(firstname);</b>
+&nbsp;            }
+<b class="fc">&nbsp;            if (lastname != null) {</b>
+<b class="fc">&nbsp;                user.setLastname(lastname);</b>
+&nbsp;            }
+<b class="fc">&nbsp;            if (username != null) {</b>
+<b class="fc">&nbsp;                user.setUsername(username);</b>
+&nbsp;            }
+<b class="fc">&nbsp;            if (email != null) {</b>
+<b class="fc">&nbsp;                user.setEmail(email);</b>
+&nbsp;            }
+<b class="fc">&nbsp;            if (password != null) {</b>
+<b class="fc">&nbsp;                user.setPassword(password);</b>
+&nbsp;            }
+<b class="fc">&nbsp;            if (role != null) {</b>
+<b class="fc">&nbsp;                user.setUserRole(role);</b>
+&nbsp;            }
+<b class="fc">&nbsp;            if (file != null &amp;&amp; !file.isEmpty()) {</b>
+<b class="fc">&nbsp;                user.setProfilePic(file.getBytes());</b>
+<b class="fc">&nbsp;                user.setFilePath(file.getOriginalFilename());</b>
+&nbsp;            }
+&nbsp;
+<b class="fc">&nbsp;            userService.addUser(user);</b>
+&nbsp;
+<b class="fc">&nbsp;            response.put(&quot;message&quot;, &quot;User updated.&quot;);</b>
+<b class="fc">&nbsp;            response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;        } else {
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;User not found.&quot;);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;404&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Delete a user&quot;, description = &quot;Delete user by id of user&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Success&quot;),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;User not found with that id&quot;)
+&nbsp;    })
+&nbsp;    @DeleteMapping(&quot;/users/{id}&quot;)
+&nbsp;    public Map&lt;String, String&gt; deleteUser(@PathVariable long id){
+<b class="fc">&nbsp;        Map&lt;String, String&gt; response = new HashMap&lt;&gt;();</b>
+&nbsp;
+<b class="fc">&nbsp;        Optional&lt;User&gt; existUserOptional = Optional.ofNullable(userService.getUser(id));</b>
+<b class="fc">&nbsp;        if(existUserOptional.isPresent()){</b>
+<b class="fc">&nbsp;            userService.deleteUser(id);</b>
+<b class="fc">&nbsp;            response.put(&quot;message&quot;, &quot;User deleted.&quot;);</b>
+<b class="fc">&nbsp;            response.put(&quot;status&quot;, &quot;200&quot;);</b>
+&nbsp;        } else {
+<b class="nc">&nbsp;            response.put(&quot;message&quot;, &quot;User not found with id: &quot; + id);</b>
+<b class="nc">&nbsp;            response.put(&quot;status&quot;, &quot;404&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return response;</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2024-12-03 19:23</div>
+</div>
+</body>
+</html>

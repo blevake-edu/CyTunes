@@ -1,0 +1,449 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MusicPlayerActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.cytunes</a> &gt; <span class="el_source">MusicPlayerActivity.java</span></div><h1>MusicPlayerActivity.java</h1><pre class="source lang-java linenums">package com.example.cytunes;
+
+import android.content.Intent;
+import android.media.MediaPlayer;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.android.volley.Request;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonObjectRequest;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.IOException;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Activity that displays a MP3 Player and song information. User can
+ * play, pause, or skip a song. User can also make comments.
+ * @author Allison Arnold
+ */
+<span class="nc" id="L44">public class MusicPlayerActivity extends BaseActivity {</span>
+
+    /**
+     * MediaPlayer that manages the actual playback of a song.
+     */
+    MediaPlayer mediaPlayer;
+
+    /**
+     * Buttons that let a user interact with the current song.
+     */
+    ImageButton skipButton, playButton, pauseButton;
+
+    /**
+     * SeekBar that shows the progress of the song.
+     */
+    SeekBar seekBar;
+
+    /**
+     * TextViews that show the current time of the song, the total time
+     * of the song, data about the song playing, a field to enter the
+     * user's username, and a field to enter the user's comment.
+     */
+    TextView songPlaying, commentBox, txt_End, txt_Start, userNameBox;
+
+    /**
+     * Button that sends the user's typed comment to be processed.
+     */
+    Button sendMessage;
+
+    /**
+     * Scrollable view that displays all the Comments made on a song.
+     */
+    RecyclerView commentsRecyclerView;
+
+    /**
+     * Custom adapter that manages Comments.
+     */
+    CommentsAdapter commentsAdapter;
+
+    /**
+     * ArrayList containing all the Comments made on the song.
+     */
+<span class="nc" id="L86">    List&lt;Comment&gt; commentList = new ArrayList&lt;&gt;();</span>
+
+    /**
+     * URL to access the server, specifically songs.
+     */
+    private final static String URL = &quot;http://coms-3090-011.class.las.iastate.edu:8080/songs/&quot;;
+
+    /**
+     * URL to access the server.
+     */
+    private final static String PLAINURL = &quot;http://coms-3090-011.class.las.iastate.edu:8080/&quot;;
+
+    /**
+     * Websocket URL, specifically for comments.
+     */
+    private final static String WSURL = &quot;ws://coms-3090-011.class.las.iastate.edu:8080/ws/comments/&quot;;
+
+    /**
+     * Handler that helps manage the threads (main thread and the song playing).
+     */
+    private Handler mHandler;
+
+    /**
+     * Runnable that helps update the SeekBar as the song plays.
+     */
+    private Runnable mUpdateSeekbar;
+
+    /**
+     * WebSocketClient that manages the interactions between Comments and the
+     * websocket.
+     */
+    private CommentWebSocketClient webSocketClient;
+
+    /**
+     * Gives broader access to user ID to facilitate smoother comment interactions.
+     */
+    private String gotUserID;
+
+    /**
+     * Required onCreate method. Assignments, sets up song to be played,
+     * sets up Comment websocket
+     * @param savedInstanceState
+     */
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L131">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L132">        EdgeToEdge.enable(this);</span>
+<span class="nc" id="L133">        setContentView(R.layout.activity_music_player);</span>
+<span class="nc" id="L134">        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.activity_player), (v, insets) -&gt; {</span>
+<span class="nc" id="L135">            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());</span>
+<span class="nc" id="L136">            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);</span>
+<span class="nc" id="L137">            return insets;</span>
+        });
+
+        /* Include the bottom navigation buttons */
+<span class="nc" id="L141">        this.homeNavButton = findViewById(R.id.home_btn);</span>
+<span class="nc" id="L142">        this.searchNavButton = findViewById(R.id.search_btn);</span>
+<span class="nc" id="L143">        this.libraryNavButton = findViewById(R.id.userLibrary_btn);</span>
+
+<span class="nc" id="L145">        this.homeNavButton.setOnClickListener(v -&gt; navigateTo(HomeActivity.class));</span>
+<span class="nc" id="L146">        this.searchNavButton.setOnClickListener(v -&gt; navigateTo(SearchSongsActivity.class));</span>
+<span class="nc" id="L147">        this.libraryNavButton.setOnClickListener(v -&gt; navigateTo(UserLibraryActivity.class));</span>
+
+        /* Assignments */
+<span class="nc" id="L150">        skipButton = findViewById(R.id.skipButton);</span>
+<span class="nc" id="L151">        playButton = findViewById(R.id.playButton);</span>
+<span class="nc" id="L152">        pauseButton = findViewById(R.id.pauseButton);</span>
+<span class="nc" id="L153">        seekBar = findViewById(R.id.seekBar);</span>
+<span class="nc" id="L154">        songPlaying = findViewById(R.id.songPlaying);</span>
+<span class="nc" id="L155">        commentBox = findViewById(R.id.commentBox);</span>
+<span class="nc" id="L156">        sendMessage = findViewById(R.id.sendButton);</span>
+<span class="nc" id="L157">        commentsRecyclerView = findViewById(R.id.commentsRecyclerView);</span>
+<span class="nc" id="L158">        txt_End = findViewById(R.id.txtEnd);</span>
+<span class="nc" id="L159">        txt_Start = findViewById(R.id.txtStart);</span>
+<span class="nc" id="L160">        userNameBox = findViewById(R.id.userNameBox);</span>
+<span class="nc" id="L161">        userNameBox.setText(User.getCurrentUserName());</span>
+
+<span class="nc" id="L163">        commentsAdapter = new CommentsAdapter();</span>
+<span class="nc" id="L164">        commentsRecyclerView.setAdapter(commentsAdapter);</span>
+<span class="nc" id="L165">        commentsRecyclerView.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="nc" id="L166">        Handler mainHandler = new Handler(Looper.getMainLooper());</span>
+
+<span class="nc" id="L168">        playButton.setEnabled(false);</span>
+
+        /* When you click on a song title in the search, it'll get that
+            song's id and send it here
+         */
+<span class="nc" id="L173">        Intent intent = getIntent();</span>
+<span class="nc" id="L174">        String passedSongID = intent.getStringExtra(&quot;KEY_SONGID&quot;);</span>
+<span class="nc" id="L175">        int convertedSongID = Integer.parseInt(passedSongID);</span>
+<span class="nc" id="L176">        loadSong(convertedSongID);</span>
+<span class="nc" id="L177">        displaySongData(convertedSongID);</span>
+
+        /* Websocket setup stuff for comments */
+        try {
+<span class="nc" id="L181">            MusicPlayerActivity activity = this;</span>
+<span class="nc" id="L182">            URI uri = new URI(WSURL + convertedSongID);</span>
+<span class="nc" id="L183">            webSocketClient = new CommentWebSocketClient(uri, mainHandler, activity);</span>
+<span class="nc" id="L184">            webSocketClient.connect();</span>
+<span class="nc" id="L185">        }catch (URISyntaxException e){</span>
+<span class="nc" id="L186">            e.printStackTrace();</span>
+<span class="nc" id="L187">        }</span>
+
+        /* Sends websocket message */
+<span class="nc" id="L190">        sendMessage.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View view) {
+<span class="nc" id="L193">                String commentText = commentBox.getText().toString();</span>
+                try {
+<span class="nc" id="L195">                    String userNamePass = userNameBox.getText().toString();</span>
+<span class="nc" id="L196">                    sendComment(commentText, convertedSongID, userNamePass);</span>
+<span class="nc" id="L197">                } catch (JSONException e) {</span>
+<span class="nc" id="L198">                    throw new RuntimeException(e);</span>
+<span class="nc" id="L199">                }</span>
+<span class="nc" id="L200">            }</span>
+        });
+
+        /* Handle seekbar progress */
+<span class="nc" id="L204">        mHandler = new Handler();</span>
+<span class="nc" id="L205">        mUpdateSeekbar = new Runnable() {</span>
+            @Override
+            public void run() {
+<span class="nc bnc" id="L208" title="All 2 branches missed.">                if(mediaPlayer != null){</span>
+<span class="nc" id="L209">                    int currentPosition = mediaPlayer.getCurrentPosition();</span>
+<span class="nc" id="L210">                    int totalDuration = mediaPlayer.getDuration();</span>
+<span class="nc" id="L211">                    seekBar.setProgress(currentPosition * 100 / totalDuration);</span>
+<span class="nc" id="L212">                    mHandler.postDelayed(this, 1000);</span>
+                }
+<span class="nc" id="L214">            }</span>
+        };
+
+        /* Lets SeekBar be draggable */
+<span class="nc" id="L218">        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {</span>
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+<span class="nc bnc" id="L221" title="All 2 branches missed.">                if(fromUser){</span>
+<span class="nc" id="L222">                    int newPosition = mediaPlayer.getDuration() * progress / 100;</span>
+<span class="nc" id="L223">                    mediaPlayer.seekTo(newPosition);</span>
+                }
+
+<span class="nc" id="L226">            }</span>
+
+            /* Pause the audio when user starts seeking */
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+<span class="nc bnc" id="L231" title="All 2 branches missed.">                if(mediaPlayer.isPlaying()){</span>
+<span class="nc" id="L232">                    mediaPlayer.pause();</span>
+                }
+
+<span class="nc" id="L235">            }</span>
+
+            /* Resume audio playback when user stops seeking */
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+<span class="nc" id="L240">                mediaPlayer.start();</span>
+<span class="nc" id="L241">            }</span>
+        });
+
+        /* Continually updates the text view to show the current time of the song */
+<span class="nc" id="L245">        final Handler handler= new Handler();</span>
+<span class="nc" id="L246">        final int Delay =1000;</span>
+<span class="nc" id="L247">        handler.postDelayed(new Runnable() {</span>
+            @Override
+            public void run() {
+<span class="nc" id="L250">                String currentTime = createTime(mediaPlayer.getCurrentPosition());</span>
+<span class="nc" id="L251">                txt_Start.setText(currentTime);</span>
+<span class="nc" id="L252">                handler.postDelayed(this,Delay);</span>
+<span class="nc" id="L253">            }</span>
+        },Delay);
+
+        /* Pressing the play button starts the song */
+<span class="nc" id="L257">        playButton.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View view) {
+<span class="nc bnc" id="L260" title="All 4 branches missed.">                if(mediaPlayer != null &amp;&amp; mediaPlayer.isPlaying() == false){</span>
+<span class="nc" id="L261">                    mediaPlayer.start();</span>
+<span class="nc" id="L262">                    mHandler.postDelayed(mUpdateSeekbar, 1000);</span>
+                }
+<span class="nc" id="L264">            }</span>
+        });
+
+        /* Pressing the pause button pauses the song */
+<span class="nc" id="L268">        pauseButton.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View view) {
+<span class="nc" id="L271">                mediaPlayer.pause();</span>
+<span class="nc" id="L272">                mHandler.removeCallbacks(mUpdateSeekbar);</span>
+<span class="nc" id="L273">            }</span>
+        });
+
+<span class="nc" id="L276">    }</span>
+
+    /* Release the MediaPlayer resources when the activity is destroyed
+        and wrap up the websocket */
+    @Override
+    protected void onDestroy(){
+<span class="nc" id="L282">        super.onDestroy();</span>
+<span class="nc bnc" id="L283" title="All 2 branches missed.">        if(mediaPlayer != null){</span>
+<span class="nc" id="L284">            mediaPlayer.release();</span>
+<span class="nc" id="L285">            mediaPlayer = null;</span>
+<span class="nc" id="L286">            mHandler.removeCallbacks(mUpdateSeekbar);</span>
+        }
+
+<span class="nc bnc" id="L289" title="All 4 branches missed.">        if (webSocketClient != null &amp;&amp; webSocketClient.isOpen()) {</span>
+<span class="nc" id="L290">            webSocketClient.close();</span>
+        }
+<span class="nc" id="L292">    }</span>
+
+    /**
+     * Using the passed songID to access MP3 data, the function sets up
+     * the MediaPlayer to play the song.
+     * @param songId
+     */
+    private void loadSong(int songId){
+<span class="nc" id="L300">        String mp3URL = URL + songId + &quot;/data&quot;;</span>
+<span class="nc" id="L301">        mediaPlayer = new MediaPlayer();</span>
+        try {
+<span class="nc" id="L303">            mediaPlayer.setDataSource(mp3URL);</span>
+<span class="nc" id="L304">            mediaPlayer.setOnPreparedListener(mp -&gt; {</span>
+                //start playback or update UI here if needed
+<span class="nc" id="L306">                playButton.setEnabled(true);</span>
+<span class="nc" id="L307">                String endTime = createTime(mediaPlayer.getDuration());</span>
+<span class="nc" id="L308">                txt_End.setText(endTime);</span>
+<span class="nc" id="L309">            });</span>
+<span class="nc" id="L310">            mediaPlayer.prepareAsync();</span>
+<span class="nc" id="L311">        } catch (IOException e) {</span>
+<span class="nc" id="L312">            throw new RuntimeException(e);</span>
+<span class="nc" id="L313">        }</span>
+<span class="nc" id="L314">    }</span>
+
+    /**
+     * Calculates the current time of the song.
+     * @param duration
+     * @return time
+     */
+    public String createTime(int duration) {
+<span class="nc" id="L322">        String time =&quot;&quot;;</span>
+<span class="nc" id="L323">        int min = duration/1000/60;</span>
+<span class="nc" id="L324">        int sec = duration/1000%60;</span>
+<span class="nc" id="L325">        time+=min+&quot;:&quot;;</span>
+<span class="nc bnc" id="L326" title="All 2 branches missed.">        if(sec&lt;10)</span>
+        {
+<span class="nc" id="L328">            time+=&quot;0&quot;;</span>
+        }
+<span class="nc" id="L330">        time+=sec;</span>
+<span class="nc" id="L331">        return time;</span>
+    }
+
+    /**
+     * Uses a GET request from the songID to get song data (title,
+     * artist name) to set a text view
+     * @param songId
+     */
+    private void displaySongData(int songId) {
+<span class="nc" id="L340">        JsonObjectRequest jsonObjReq = new JsonObjectRequest(</span>
+                Request.Method.GET,
+                URL + songId,
+                null,
+<span class="nc" id="L344">                new Response.Listener&lt;JSONObject&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="nc" id="L347">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try{
+<span class="nc" id="L349">                            JSONObject songObj = response.getJSONObject(&quot;song&quot;);</span>
+<span class="nc" id="L350">                            String songName = songObj.getString(&quot;title&quot;);</span>
+<span class="nc" id="L351">                            JSONObject artistObj = songObj.getJSONObject(&quot;artistId&quot;);</span>
+<span class="nc" id="L352">                            String artistFirstName = artistObj.getString(&quot;firstname&quot;);</span>
+<span class="nc" id="L353">                            String artistLastName = artistObj.getString(&quot;lastname&quot;);</span>
+<span class="nc" id="L354">                            String artistFullName = &quot; by &quot; + artistFirstName + &quot; &quot; + artistLastName;</span>
+<span class="nc" id="L355">                            String titleAndName = songName + artistFullName;</span>
+<span class="nc" id="L356">                            songPlaying.setText(titleAndName);</span>
+<span class="nc" id="L357">                        }catch(Exception e){</span>
+<span class="nc" id="L358">                            e.printStackTrace();</span>
+<span class="nc" id="L359">                        }</span>
+<span class="nc" id="L360">                    }</span>
+                },
+<span class="nc" id="L362">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L365">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L366">                    }</span>
+                }
+        );
+
+<span class="nc" id="L370">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonObjReq);</span>
+<span class="nc" id="L371">    }</span>
+
+    /**
+     * Used during commenting. Takes the user's username they enter to
+     * get their user ID.
+     * @param userName
+     */
+    private void getIdFromUserName (String userName) {
+        //use username to get userID /users/username/&lt;username&gt;
+<span class="nc" id="L380">        JsonObjectRequest jsonObjReq = new JsonObjectRequest(</span>
+                Request.Method.GET,
+                PLAINURL + &quot;users/username/&quot; + userName,
+                null,
+<span class="nc" id="L384">                new Response.Listener&lt;JSONObject&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="nc" id="L387">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try{
+<span class="nc" id="L389">                            JSONObject userObj = response.getJSONObject(&quot;user&quot;);</span>
+<span class="nc" id="L390">                            gotUserID = userObj.getString(&quot;id&quot;); //string?</span>
+<span class="nc" id="L391">                        }catch(Exception e){</span>
+<span class="nc" id="L392">                            e.printStackTrace();</span>
+<span class="nc" id="L393">                        }</span>
+<span class="nc" id="L394">                    }</span>
+                },
+<span class="nc" id="L396">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L399">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L400">                    }</span>
+                }
+        );
+
+<span class="nc" id="L404">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonObjReq);</span>
+<span class="nc" id="L405">    }</span>
+
+    /**
+     * Takes all relevant comment data, puts into a JSON object, then sends to the
+     * websocket.
+     * @param commentText what the user typed into the comment text field
+     * @param songID so the websocket knows which song to post the comment to
+     * @param userName
+     * @throws JSONException
+     */
+    private void sendComment(String commentText, int songID, String userName) throws JSONException {
+
+<span class="nc" id="L417">        getIdFromUserName(userName); //updates gotUserName</span>
+
+            //then websocket stuff starts here
+<span class="nc bnc" id="L420" title="All 4 branches missed.">        if (webSocketClient != null &amp;&amp; webSocketClient.isOpen()) {</span>
+            // Construct a JSON message (adjust based on backend expectations)
+<span class="nc" id="L422">            JSONObject comment = new JSONObject();</span>
+<span class="nc" id="L423">            comment.put(&quot;commentText&quot;, commentText);</span>
+<span class="nc" id="L424">            comment.put(&quot;userId&quot;, User.getUserId()); // Replace with actual user ID, gotUserID</span>
+<span class="nc" id="L425">            comment.put(&quot;songId&quot;, songID);</span>
+            //can also emoji and parent comment id
+
+            // Send the message through the WebSocket
+<span class="nc" id="L429">            webSocketClient.send(comment.toString());</span>
+        }
+<span class="nc" id="L431">    }</span>
+
+    /**
+     * Function that interacts with the comment adapter, comment list, and
+     * comment recycler view to update and post all current comments.
+     * @param comment
+     */
+    public void addCommentToChat(Comment comment) {
+
+        //commentsAdapter.addComment(new Comment(&quot;username&quot;, &quot;This is a comment&quot;, &quot;emoji&quot;,&quot;timestamp&quot;));
+<span class="nc" id="L441">        commentsAdapter.addComment(comment); //adding this does post the previous comments</span>
+
+<span class="nc" id="L443">        commentList.add(comment);</span>
+<span class="nc" id="L444">        commentsAdapter.notifyItemInserted(commentList.size() - 1);</span>
+<span class="nc" id="L445">        commentsRecyclerView.setAdapter(commentsAdapter); //i guess this does nothing</span>
+<span class="nc" id="L446">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

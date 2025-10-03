@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AlbumActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.cytunes</a> &gt; <span class="el_source">AlbumActivity.java</span></div><h1>AlbumActivity.java</h1><pre class="source lang-java linenums">package com.example.cytunes;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.ListView;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.android.volley.Request;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.JsonObjectRequest;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+
+<span class="nc" id="L30">public class AlbumActivity extends BaseActivity {</span>
+
+    private final static String URL = &quot;http://coms-3090-011.class.las.iastate.edu:8080&quot;;
+    private ListView listView;
+    private ArrayList arrayList;
+    private ArrayAdapter adapter;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L39">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L40">        EdgeToEdge.enable(this);</span>
+<span class="nc" id="L41">        setContentView(R.layout.activity_album);</span>
+<span class="nc" id="L42">        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -&gt; {</span>
+<span class="nc" id="L43">            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());</span>
+<span class="nc" id="L44">            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);</span>
+<span class="nc" id="L45">            return insets;</span>
+        });
+
+<span class="nc" id="L48">        this.homeNavButton = findViewById(R.id.home_btn);</span>
+<span class="nc" id="L49">        this.searchNavButton = findViewById(R.id.search_btn);</span>
+<span class="nc" id="L50">        this.libraryNavButton = findViewById(R.id.userLibrary_btn);</span>
+
+
+<span class="nc" id="L53">        this.homeNavButton.setOnClickListener(v -&gt; navigateTo(HomeActivity.class));</span>
+<span class="nc" id="L54">        this.searchNavButton.setOnClickListener(v -&gt; navigateTo(SearchSongsActivity.class));</span>
+<span class="nc" id="L55">        this.libraryNavButton.setOnClickListener(v -&gt; navigateTo(UserLibraryActivity.class));</span>
+
+<span class="nc" id="L57">        Intent intent = getIntent();</span>
+<span class="nc" id="L58">        int passedAlbumID = intent.getIntExtra(&quot;KEY_ALBUMID&quot;, 0);</span>
+
+<span class="nc" id="L60">        listView = findViewById(R.id.listViewForAlbum);</span>
+<span class="nc" id="L61">        arrayList = new ArrayList();</span>
+<span class="nc" id="L62">        adapter = new ArrayAdapter&lt;&gt;(getApplicationContext(), android.R.layout.simple_list_item_1, arrayList);</span>
+<span class="nc" id="L63">        listView.setAdapter(adapter);</span>
+
+<span class="nc" id="L65">        getSongsByAlbumID(passedAlbumID);</span>
+
+        //clicking on an item does ...
+<span class="nc" id="L68">        listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {</span>
+            @Override
+            public void onItemClick(AdapterView&lt;?&gt; adapterView, View view, int i, long l) {
+<span class="nc" id="L71">                String selectedItem = (String) arrayList.get(i);</span>
+<span class="nc" id="L72">                sendSongToPlayer(selectedItem);</span>
+<span class="nc" id="L73">            }</span>
+        });
+
+        //get album title and artist to show
+        //get songs by album id
+        //fill out a similar page to the song search and connect to mp3
+<span class="nc" id="L79">    }</span>
+
+    private void getSongsByAlbumID(int albumID) {
+<span class="nc" id="L82">        JsonObjectRequest jsonObjReq = new JsonObjectRequest(</span>
+                Request.Method.GET,
+                URL + &quot;/albums/&quot; + albumID + &quot;/songs&quot;,
+                null,
+<span class="nc" id="L86">                new Response.Listener&lt;JSONObject&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="nc" id="L89">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try {
+                            // Extract the &quot;song&quot; JSONArray
+<span class="nc" id="L92">                            JSONArray songArray = response.getJSONArray(&quot;song&quot;);</span>
+
+                            // Loop through each JSONObject in the &quot;song&quot; array
+<span class="nc bnc" id="L95" title="All 2 branches missed.">                            for (int i = 0; i &lt; songArray.length(); i++) {</span>
+<span class="nc" id="L96">                                JSONObject songObj = songArray.getJSONObject(i);</span>
+<span class="nc" id="L97">                                String songTitle = songObj.getString(&quot;title&quot;);</span>
+
+                                // Add to your list if needed
+<span class="nc bnc" id="L100" title="All 2 branches missed.">                                if(!arrayList.contains(songTitle)){</span>
+<span class="nc" id="L101">                                    arrayList.add(songTitle);</span>
+                                }
+<span class="nc" id="L103">                                listView.setAdapter(adapter);</span>
+                            }
+<span class="nc" id="L105">                        } catch (JSONException e) {</span>
+<span class="nc" id="L106">                            throw new RuntimeException(e);</span>
+<span class="nc" id="L107">                        }</span>
+<span class="nc" id="L108">                    }</span>
+                },
+<span class="nc" id="L110">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L113">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L114">                    }</span>
+                })
+<span class="nc" id="L116">        { };</span>
+
+<span class="nc" id="L118">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonObjReq);</span>
+<span class="nc" id="L119">    }</span>
+
+    private void sendSongToPlayer(String song){
+<span class="nc" id="L122">        JsonArrayRequest jsonArrReq = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                URL + &quot;/songs/search?title=&quot; + song,
+                null,
+<span class="nc" id="L126">                new Response.Listener&lt;JSONArray&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONArray response) {
+<span class="nc" id="L129">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try{
+<span class="nc" id="L131">                            JSONObject songObj = response.getJSONObject(0);</span>
+<span class="nc" id="L132">                            String aSong = songObj.getString(&quot;songId&quot;);</span>
+
+<span class="nc" id="L134">                            Intent intent = new Intent(AlbumActivity.this, MusicPlayerActivity.class);</span>
+<span class="nc" id="L135">                            intent.putExtra(&quot;KEY_SONGID&quot;, aSong);</span>
+<span class="nc" id="L136">                            startActivity(intent);</span>
+<span class="nc" id="L137">                        }catch(Exception e){</span>
+<span class="nc" id="L138">                            e.printStackTrace();</span>
+<span class="nc" id="L139">                        }</span>
+<span class="nc" id="L140">                    }</span>
+                },
+<span class="nc" id="L142">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L145">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L146">                    }</span>
+                }
+        );
+
+<span class="nc" id="L150">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonArrReq);</span>
+<span class="nc" id="L151">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

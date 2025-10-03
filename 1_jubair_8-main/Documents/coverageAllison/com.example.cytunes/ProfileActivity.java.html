@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProfileActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.cytunes</a> &gt; <span class="el_source">ProfileActivity.java</span></div><h1>ProfileActivity.java</h1><pre class="source lang-java linenums">package com.example.cytunes;
+
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.cardview.widget.CardView;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.android.volley.Request;
+import com.android.volley.RequestQueue;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.Volley;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.w3c.dom.Text;
+
+<span class="nc" id="L31">public class ProfileActivity extends BaseActivity {</span>
+    private RequestQueue requestQueue;
+
+    private String URL;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L38">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L39">        setContentView(R.layout.activity_profile);</span>
+
+<span class="nc" id="L41">        requestQueue = Volley.newRequestQueue(this);</span>
+
+<span class="nc" id="L43">        URL = &quot;http://coms-3090-011.class.las.iastate.edu:8080&quot;;</span>
+
+<span class="nc" id="L45">        this.homeNavButton = findViewById(R.id.home_btn);</span>
+<span class="nc" id="L46">        this.searchNavButton = findViewById(R.id.search_btn);</span>
+<span class="nc" id="L47">        this.libraryNavButton = findViewById(R.id.userLibrary_btn);</span>
+
+
+<span class="nc" id="L50">        this.homeNavButton.setOnClickListener(v -&gt; navigateTo(HomeActivity.class));</span>
+<span class="nc" id="L51">        this.searchNavButton.setOnClickListener(v -&gt; navigateTo(SearchSongsActivity.class));</span>
+<span class="nc" id="L52">        this.libraryNavButton.setOnClickListener(v -&gt; navigateTo(UserLibraryActivity.class));</span>
+
+<span class="nc" id="L54">        CardView creatorDashTile =  findViewById(R.id.creator_dash_tile );</span>
+
+<span class="nc" id="L56">        creatorDashTile.setOnClickListener(v -&gt; navigateTo(CreatorDashboardActivity.class));</span>
+
+<span class="nc" id="L58">        Button logoutButton = findViewById(R.id.log_out_btn);</span>
+<span class="nc" id="L59">        logoutButton.setOnClickListener(v -&gt; logout());</span>
+
+
+<span class="nc" id="L62">    }</span>
+
+    private void logout() {
+<span class="nc" id="L65">        new AlertDialog.Builder(this)</span>
+<span class="nc" id="L66">                .setTitle(&quot;Logout Confirmation&quot;)</span>
+<span class="nc" id="L67">                .setMessage(&quot;Are you sure you want to logout?&quot;)</span>
+<span class="nc" id="L68">                .setPositiveButton(&quot;Yes&quot;, (dialog, which) -&gt; {</span>
+                    // Code to execute when the user confirms deletion
+<span class="nc" id="L70">                    User.logout();</span>
+<span class="nc" id="L71">                    Toast.makeText(this, &quot;Logging out...&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L72">                    navigateTo(LoginActivity.class);</span>
+<span class="nc" id="L73">                })</span>
+<span class="nc" id="L74">                .setNegativeButton(&quot;No&quot;, (dialog, which) -&gt; {</span>
+                    // Code to execute when the user cancels
+<span class="nc" id="L76">                    dialog.dismiss();</span>
+<span class="nc" id="L77">                })</span>
+<span class="nc" id="L78">                .show();</span>
+<span class="nc" id="L79">    }</span>
+    }
+
+    /*
+    //start of Volley Requests
+    private void makeGETUserJsonObjReq(int user_id) {
+        JsonObjectRequest jsonObjReq = new JsonObjectRequest(
+                Request.Method.GET,
+                URL + &quot;/users/&quot; + user_id,
+                null,
+                new Response.Listener&lt;JSONObject&gt;() {
+                    @Override
+                    public void onResponse(JSONObject response) {
+                        Log.d(&quot;Volley Response&quot;, response.toString());
+                        try {
+                            searchResponse.setText(&quot;User: &quot; + response.getJSONObject(&quot;user&quot;).getString(&quot;username&quot;) + &quot;\nID: &quot; + response.getJSONObject(&quot;user&quot;).getString(&quot;id&quot;));
+                        } catch (JSONException e) {
+                            throw new RuntimeException(e);
+                        }
+                    }
+                },
+                new Response.ErrorListener() {
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+                        Log.e(&quot;Volley Error&quot;, error.toString());
+                    }
+                })
+        { };
+
+        requestQueue.add(jsonObjReq);
+    }
+
+    private void makeDELETEUserJsonObjReq(int user_id) {
+        JsonObjectRequest jsonObjReq = new JsonObjectRequest(
+                Request.Method.DELETE,
+                URL + &quot;/users/&quot; + user_id,
+                null,
+                new Response.Listener&lt;JSONObject&gt;() {
+                    @Override
+                    public void onResponse(JSONObject response) {
+                        Log.d(&quot;Volley Response&quot;, response.toString());
+                        try {
+                            testResponseText.setText(&quot;Response: &quot; + response.getString(&quot;message&quot;) + &quot;\nStatus: &quot; + response.getString(&quot;status&quot;));
+                        } catch (JSONException e) {
+                            throw new RuntimeException(e);
+                        }
+                    }
+                },
+                new Response.ErrorListener() {
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+                        Log.e(&quot;Volley Error&quot;, error.toString());
+                    }
+                })
+        { };
+
+        requestQueue.add(jsonObjReq);
+    }
+
+    private void makePostAlbumJsonObjReq(JSONObject jsonRequest) {
+        JsonObjectRequest jsonObjReq = new JsonObjectRequest(
+                Request.Method.POST,
+                URL+&quot;/albums&quot;,
+                jsonRequest,
+                new Response.Listener&lt;JSONObject&gt;() {
+                    @Override
+                    public void onResponse(JSONObject response) {
+                        Log.d(&quot;Volley Response&quot;, response.toString());
+                        try {
+                            createAlbumResponse.setText(&quot;Response: &quot; + response.getString(&quot;message&quot;) +&quot;\nStatus: &quot;+ response.getString(&quot;status&quot;));
+                        } catch (JSONException e) {
+                            throw new RuntimeException(e);
+                        }
+                    }
+                },
+                new Response.ErrorListener() {
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+                        Log.e(&quot;Volley Error&quot;, error.toString());
+                    }
+                }
+        ) {
+        };
+
+        // Adding request to request queue
+        requestQueue.add(jsonObjReq);
+    }
+
+    private void makeGETAlbumJsonObjReq(int album_id) {
+        JsonObjectRequest jsonObjReq = new JsonObjectRequest(
+                Request.Method.GET,
+                URL + &quot;/albums/&quot; + album_id,
+                null,
+                new Response.Listener&lt;JSONObject&gt;() {
+                    @Override
+                    public void onResponse(JSONObject response) {
+                        Log.d(&quot;Volley Response&quot;, response.toString());
+                        try {
+                            findAlbumResponse.setText(&quot;Title: &quot; + response.getJSONObject(&quot;album&quot;).getString(&quot;title&quot;) + &quot;\nCreator: &quot; + response.getJSONObject(&quot;album&quot;).getJSONObject(&quot;creator&quot;).getString(&quot;username&quot;));
+                        } catch (JSONException e) {
+                            throw new RuntimeException(e);
+                        }
+                    }
+                },
+                new Response.ErrorListener() {
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+                        Log.e(&quot;Volley Error&quot;, error.toString());
+                    }
+                })
+        { };
+
+        requestQueue.add(jsonObjReq);
+    }
+
+    private void makeDELETEAlbumJsonObjReq(int album_id) {
+        JsonObjectRequest jsonObjReq = new JsonObjectRequest(
+                Request.Method.DELETE,
+                URL + &quot;/albums/&quot; + album_id,
+                null,
+                new Response.Listener&lt;JSONObject&gt;() {
+                    @Override
+                    public void onResponse(JSONObject response) {
+                        Log.d(&quot;Volley Response&quot;, response.toString());
+                        try {
+                            findAlbumResponse.setText(&quot;Response: &quot; + response.getString(&quot;message&quot;) + &quot;\nStatus: &quot; + response.getString(&quot;status&quot;));
+                        } catch (JSONException e) {
+                            throw new RuntimeException(e);
+                        }
+                    }
+                },
+                new Response.ErrorListener() {
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+                        Log.e(&quot;Volley Error&quot;, error.toString());
+                    }
+                })
+        { };
+
+        requestQueue.add(jsonObjReq);
+    }
+
+    private void makeUPDATEAlbumRequest(int album_id, JSONObject updatedAlbum) {
+        JsonObjectRequest jsonObjReq = new JsonObjectRequest(
+                Request.Method.PUT,
+                URL + &quot;/albums/&quot; + album_id,
+                updatedAlbum,
+                new Response.Listener&lt;JSONObject&gt;() {
+                    @Override
+                    public void onResponse(JSONObject response) {
+                        Log.d(&quot;Volley PUT Response&quot;, response.toString());
+                        try {
+                            updateAlbumResponse.setText(&quot;Response: &quot; + response.getString(&quot;message&quot;) + &quot;\nStatus: &quot; + response.getString(&quot;status&quot;));
+                        } catch (Exception e) {
+                            throw new RuntimeException(e);
+                        }
+                    }
+                },
+                new Response.ErrorListener() {
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+                        Log.d(&quot;Volley PUT Error&quot;, error.toString());
+                    }
+                });
+
+        requestQueue.add(jsonObjReq);
+
+    }
+    */
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

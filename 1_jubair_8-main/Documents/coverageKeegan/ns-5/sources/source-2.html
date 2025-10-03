@@ -1,0 +1,228 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ListeningSessionWebSocketHandler</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.coms309.roundtrip.listeningSessions</a>
+</div>
+
+<h1>Coverage Summary for Class: ListeningSessionWebSocketHandler (com.coms309.roundtrip.listeningSessions)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ListeningSessionWebSocketHandler</td>
+<td class="coverageStat">
+  <span class="percent">
+    16.7%
+  </span>
+  <span class="absValue">
+    (1/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    10%
+  </span>
+  <span class="absValue">
+    (3/30)
+  </span>
+</td>
+</tr>
+  <tr>
+    <td class="name">ListeningSessionWebSocketHandler$1</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+<td class="coverageStat">
+  <span class="percent">
+    14.3%
+  </span>
+  <span class="absValue">
+    (1/7)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    9.7%
+  </span>
+  <span class="absValue">
+    (3/31)
+  </span>
+</td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.coms309.roundtrip.listeningSessions;
+&nbsp;
+&nbsp;import com.coms309.roundtrip.playlists.PlaylistService;
+&nbsp;import com.coms309.roundtrip.playlists.Playlists;
+&nbsp;import com.fasterxml.jackson.core.type.TypeReference;
+&nbsp;import com.fasterxml.jackson.databind.ObjectMapper;
+&nbsp;import org.springframework.beans.factory.annotation.Autowired;
+&nbsp;import org.springframework.stereotype.Component;
+&nbsp;import org.springframework.web.socket.TextMessage;
+&nbsp;import org.springframework.web.socket.WebSocketSession;
+&nbsp;import org.springframework.web.socket.handler.TextWebSocketHandler;
+&nbsp;
+&nbsp;import java.io.IOException;
+&nbsp;import java.util.ArrayList;
+&nbsp;import java.util.HashMap;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Map;
+&nbsp;
+&nbsp;@Component
+&nbsp;public class ListeningSessionWebSocketHandler extends TextWebSocketHandler {
+&nbsp;
+<b class="fc">&nbsp;    private Map&lt;Long, List&lt;WebSocketSession&gt;&gt; sessionListeners = new HashMap&lt;&gt;();</b>
+&nbsp;    private final PlaylistService playlistService;
+&nbsp;
+&nbsp;    @Autowired
+<b class="fc">&nbsp;    public ListeningSessionWebSocketHandler(PlaylistService playlistService) {</b>
+<b class="fc">&nbsp;        this.playlistService = playlistService;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public void afterConnectionEstablished(WebSocketSession session) throws Exception {
+<b class="nc">&nbsp;        Long playlistId = (Long) session.getAttributes().get(&quot;playlistId&quot;);</b>
+&nbsp;
+&nbsp;        // Retrieve playlist details if needed
+<b class="nc">&nbsp;        Playlists playlist = playlistService.getPlaylist(playlistId);</b>
+&nbsp;
+&nbsp;        // Add session to the list of listeners
+<b class="nc">&nbsp;        sessionListeners.computeIfAbsent(playlistId, k -&gt; new ArrayList&lt;&gt;()).add(session);</b>
+&nbsp;
+&nbsp;        // Send initial playlist details to the new listener
+<b class="nc">&nbsp;        broadcastMessage(playlistId, &quot;User has joined the session&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void broadcastMessage(Long playlistId, String message) throws IOException {
+<b class="nc">&nbsp;        List&lt;WebSocketSession&gt; listeners = sessionListeners.get(playlistId);</b>
+<b class="nc">&nbsp;        if (listeners != null) {</b>
+<b class="nc">&nbsp;            for (WebSocketSession listener : listeners) {</b>
+<b class="nc">&nbsp;                listener.sendMessage(new TextMessage(message));</b>
+&nbsp;            }
+&nbsp;        }
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
+<b class="nc">&nbsp;        Map&lt;String, String&gt; parsedMessage = parseMessage(message);</b>
+<b class="nc">&nbsp;        String action = parsedMessage.get(&quot;action&quot;);</b>
+<b class="nc">&nbsp;        Long playlistId = (Long) session.getAttributes().get(&quot;playlistId&quot;);</b>
+&nbsp;
+<b class="nc">&nbsp;        switch(action) {</b>
+&nbsp;            case &quot;play&quot;:
+<b class="nc">&nbsp;                broadcastControlAction(playlistId, &quot;play&quot;);</b>
+&nbsp;                break;
+&nbsp;            case &quot;pause&quot;:
+<b class="nc">&nbsp;                broadcastControlAction(playlistId, &quot;pause&quot;);</b>
+&nbsp;                break;
+&nbsp;            case &quot;next&quot;:
+<b class="nc">&nbsp;                broadcastControlAction(playlistId, &quot;next&quot;);</b>
+&nbsp;                break;
+&nbsp;        }
+&nbsp;    }
+&nbsp;
+&nbsp;    private Map&lt;String, String&gt; parseMessage(TextMessage message) {
+<b class="nc">&nbsp;        Map&lt;String, String&gt; messageMap = new HashMap&lt;&gt;();</b>
+&nbsp;        try {
+<b class="nc">&nbsp;            ObjectMapper objectMapper = new ObjectMapper();</b>
+<b class="nc">&nbsp;            messageMap = objectMapper.readValue(message.getPayload(), new TypeReference&lt;Map&lt;String, String&gt;&gt;() {});</b>
+<b class="nc">&nbsp;        } catch (IOException e) {</b>
+<b class="nc">&nbsp;            e.printStackTrace();</b>
+&nbsp;        }
+<b class="nc">&nbsp;        return messageMap;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void broadcastControlAction(Long playlistId, String action) throws IOException {
+<b class="nc">&nbsp;        List&lt;WebSocketSession&gt; listeners = sessionListeners.get(playlistId);</b>
+<b class="nc">&nbsp;        if (listeners != null) {</b>
+<b class="nc">&nbsp;            Map&lt;String, String&gt; actionData = Map.of(&quot;action&quot;, action);</b>
+<b class="nc">&nbsp;            String message = new ObjectMapper().writeValueAsString(actionData);</b>
+&nbsp;
+<b class="nc">&nbsp;            for (WebSocketSession listener : listeners) {</b>
+<b class="nc">&nbsp;                listener.sendMessage(new TextMessage(message));</b>
+&nbsp;            }
+&nbsp;        }
+&nbsp;    }
+&nbsp;
+&nbsp;    //
+&nbsp;
+&nbsp;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2024-12-03 19:23</div>
+</div>
+</body>
+</html>

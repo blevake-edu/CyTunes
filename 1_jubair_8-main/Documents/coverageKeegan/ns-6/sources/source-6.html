@@ -1,0 +1,91 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ListenRepo</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.coms309.roundtrip.listens</a>
+</div>
+
+<h1>Coverage Summary for Class: ListenRepo (com.coms309.roundtrip.listens)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">ListenRepo</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.coms309.roundtrip.listens;
+&nbsp;
+&nbsp;import org.springframework.data.jpa.repository.JpaRepository;
+&nbsp;import org.springframework.data.jpa.repository.Query;
+&nbsp;import org.springframework.data.repository.query.Param;
+&nbsp;import org.springframework.stereotype.Repository;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;@Repository
+&nbsp;public interface ListenRepo extends JpaRepository&lt;Listens, Long&gt; {
+&nbsp;
+&nbsp;    @Query(&quot;SELECT new com.coms309.roundtrip.listens.SongListenCount(s.songId, COUNT(l)) &quot; +
+&nbsp;            &quot;FROM Listens l JOIN l.song s WHERE s.artistId.id = :artistId GROUP BY s.songId&quot;)
+&nbsp;    List&lt;SongListenCount&gt; findSongListenCountByArtistId(@Param(&quot;artistId&quot;) Long id);
+&nbsp;
+&nbsp;    @Query(&quot;SELECT new com.coms309.roundtrip.listens.UserSongListenCount(u.id, s.songId, COUNT(l)) &quot; +
+&nbsp;            &quot;FROM Listens l JOIN l.user u JOIN l.song s WHERE u.id= :userId GROUP BY u.id, s.songId&quot;)
+&nbsp;    List&lt;UserSongListenCount&gt; findUserSongListenCount(@Param(&quot;userId&quot;) Long userId);
+&nbsp;
+&nbsp;    @Query(&quot;SELECT COUNT(l) FROM Listens l WHERE l.user.id = :userId AND l.song.songId = :songId&quot;)
+&nbsp;    Long countUserSongListens(@Param(&quot;userId&quot;) Long userId, @Param(&quot;songId&quot;) Long songId);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2024-12-03 19:23</div>
+</div>
+</body>
+</html>

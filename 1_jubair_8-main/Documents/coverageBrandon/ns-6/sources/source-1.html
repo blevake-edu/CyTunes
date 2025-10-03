@@ -1,0 +1,176 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ListenController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.coms309.roundtrip.listens</a>
+</div>
+
+<h1>Coverage Summary for Class: ListenController (com.coms309.roundtrip.listens)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ListenController</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    20%
+  </span>
+  <span class="absValue">
+    (1/5)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    14.3%
+  </span>
+  <span class="absValue">
+    (1/7)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.coms309.roundtrip.listens;
+&nbsp;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.media.Content;
+&nbsp;import io.swagger.v3.oas.annotations.media.Schema;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponse;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponses;
+&nbsp;import org.springframework.beans.factory.annotation.Autowired;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Map;
+&nbsp;
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/listens&quot;)
+<b class="fc">&nbsp;public class ListenController {</b>
+&nbsp;
+&nbsp;    @Autowired
+&nbsp;    private ListenService listenService;
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Add a listen&quot;, description = &quot;Record a listen for a specific user and song&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Listen added successfully&quot;),
+&nbsp;            @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid input data&quot;)
+&nbsp;    })
+&nbsp;    @PostMapping
+&nbsp;    public ResponseEntity&lt;String&gt; addListen(@RequestBody @io.swagger.v3.oas.annotations.parameters.RequestBody(
+&nbsp;            description = &quot;Provide userId and songId&quot;, required = true,
+&nbsp;            content = @Content(mediaType = &quot;application/json&quot;, schema = @Schema(example = &quot;{ \&quot;userId\&quot;: 1, \&quot;songId\&quot;: 2 }&quot;))
+&nbsp;    ) Map&lt;String, Long&gt; payload) {
+<b class="nc">&nbsp;        listenService.addListen(payload.get(&quot;userId&quot;), payload.get(&quot;songId&quot;));</b>
+<b class="nc">&nbsp;        return new ResponseEntity&lt;&gt;(&quot;Listen added&quot;, HttpStatus.OK);</b>
+&nbsp;    }
+&nbsp;    /*
+&nbsp;    public ResponseEntity&lt;String&gt; addListen(@RequestBody Map&lt;String, Long&gt; payload) {
+&nbsp;        listenService.addListen(payload.get(&quot;userId&quot;), payload.get(&quot;songId&quot;));
+&nbsp;        return new ResponseEntity&lt;&gt;(&quot;Listen added&quot;, HttpStatus.OK);
+&nbsp;    }
+&nbsp;     */
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Get listens per song by user&quot;, description = &quot;Retrieve listen counts for each song listened to by a user&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Successfully retrieved listen counts&quot;, content = @Content(schema = @Schema(implementation = UserSongListenCount.class))),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;User not found&quot;)
+&nbsp;    })
+&nbsp;    @GetMapping(&quot;/user/{userId}&quot;)
+&nbsp;    public List&lt;UserSongListenCount&gt; getUserSongListenCount(@PathVariable Long userId) {
+<b class="nc">&nbsp;        return listenService.getUserSongListenCount(userId);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Get listen counts for artist&#39;s songs&quot;, description = &quot;Retrieve listen counts for all songs by a specific artist&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Successfully retrieved listen counts&quot;, content = @Content(schema = @Schema(implementation = SongListenCount.class))),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;Artist not found&quot;)
+&nbsp;    })
+&nbsp;    @GetMapping(&quot;/artist/{artistId}&quot;)
+&nbsp;    public List&lt;SongListenCount&gt; getSongListenCountByArtist(@PathVariable Long artistId) {
+<b class="nc">&nbsp;        return listenService.getSongListenCountByArtist(artistId);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Operation(summary = &quot;Get listen count for a specific song by user&quot;, description = &quot;Retrieve the number of times a user listened to a specific song&quot;)
+&nbsp;    @ApiResponses(value = {
+&nbsp;            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Successfully retrieved listen count&quot;, content = @Content(schema = @Schema(implementation = Long.class))),
+&nbsp;            @ApiResponse(responseCode = &quot;404&quot;, description = &quot;User or song not found&quot;)
+&nbsp;    })
+&nbsp;    @GetMapping(&quot;/user/{userId}/song/{songId}&quot;) public ResponseEntity&lt;Long&gt; getUserSongListens(@PathVariable Long userId, @PathVariable Long songId) {
+<b class="nc">&nbsp;        Long listenCount = listenService.getUserSongListens(userId, songId);</b>
+<b class="nc">&nbsp;        return new ResponseEntity&lt;&gt;(listenCount, HttpStatus.OK);</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2024-12-04 16:48</div>
+</div>
+</body>
+</html>

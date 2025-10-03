@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ListenSessionActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.cytunes</a> &gt; <span class="el_source">ListenSessionActivity.java</span></div><h1>ListenSessionActivity.java</h1><pre class="source lang-java linenums">package com.example.cytunes;
+
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.media.MediaPlayer;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.android.volley.Request;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonObjectRequest;
+
+import org.json.JSONObject;
+
+import java.io.IOException;
+
+/**
+ * This websocket activity is for multiple users to listen to the same song simultaneously.
+ *
+ * @author Jordan Rios
+ */
+<span class="fc" id="L31">public class ListenSessionActivity extends BaseActivity {</span>
+
+    private MediaPlayer mediaPlayer;
+    private ListenSessionWebSocketClient webSocketClient;
+    private ImageButton playButton, pauseButton;
+    private SeekBar seekBar;
+<span class="fc" id="L37">    private boolean isSeeking = false;</span>
+    private final static String URL = &quot;http://coms-3090-011.class.las.iastate.edu:8080/songs/&quot;;
+    private TextView textStatus, sessionSongPlaying;
+    private String currentSongID;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L44">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L45">        setContentView(R.layout.activity_listen_session);</span>
+
+//        Intent intent = getIntent();
+//        currentSongID = intent.getStringExtra(&quot;KEY_SONGID&quot;);
+
+        /*
+        HARDCODED FOR DEMO PURPOSES ONLY
+        -currentSongID is used for the media player
+        -The commented out code above is for when the user selects a song to create a session
+        similar to how the music player knows what song to load.
+         */
+<span class="fc" id="L56">        currentSongID = &quot;21&quot;;</span>
+
+
+<span class="fc" id="L59">        textStatus = findViewById(R.id.textStatus);</span>
+<span class="fc" id="L60">        sessionSongPlaying = findViewById(R.id.sessionSong);</span>
+<span class="fc" id="L61">        mediaPlayer = new MediaPlayer();</span>
+
+<span class="fc" id="L63">        playButton = findViewById(R.id.sessionPlayButton);</span>
+<span class="fc" id="L64">        pauseButton = findViewById(R.id.sessionPauseButton);</span>
+<span class="fc" id="L65">        showJoinSessionDialog();</span>
+<span class="fc" id="L66">        seekBar = findViewById(R.id.seekBar);</span>
+
+
+<span class="fc" id="L69">        mediaPlayer.setOnCompletionListener(mp -&gt; textStatus.setText(&quot;Playback completed&quot;));</span>
+<span class="pc" id="L70">        mediaPlayer.setOnSeekCompleteListener(mp -&gt; isSeeking = false);</span>
+
+
+<span class="fc" id="L73">        playButton.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L74">            mediaPlayer.start();</span>
+<span class="nc" id="L75">            Log.d(&quot;MEDIA PLAYER ACTION&quot;, &quot;PLAY BUTTON CLICKED; SENDING PLAY EVENT&quot;);</span>
+<span class="nc" id="L76">            webSocketClient.sendPlayEvent();</span>
+<span class="nc" id="L77">        });</span>
+
+<span class="fc" id="L79">        pauseButton.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L80">            mediaPlayer.pause();</span>
+<span class="nc" id="L81">            Log.d(&quot;MEDIA PLAYER ACTION&quot;, &quot;PAUSE BUTTON CLICKED; SENDING PAUSE EVENT&quot;);</span>
+<span class="nc" id="L82">            webSocketClient.sendPauseEvent();</span>
+<span class="nc" id="L83">        });</span>
+
+<span class="fc" id="L85">        seekBar.setMax(mediaPlayer.getDuration());</span>
+<span class="fc" id="L86">        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {</span>
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+<span class="nc bnc" id="L89" title="All 4 branches missed.">                if (fromUser &amp;&amp; !isSeeking) {</span>
+<span class="nc" id="L90">                    isSeeking = true;</span>
+<span class="nc" id="L91">                    mediaPlayer.seekTo(progress);</span>
+<span class="nc" id="L92">                    webSocketClient.sendSeekEvent(progress);</span>
+                }
+<span class="nc" id="L94">            }</span>
+
+            @Override
+<span class="nc" id="L97">            public void onStartTrackingTouch(SeekBar seekBar) {}</span>
+
+            @Override
+<span class="nc" id="L100">            public void onStopTrackingTouch(SeekBar seekBar) {}</span>
+        });
+
+        // Update SeekBar progress
+<span class="fc" id="L104">        new Thread(() -&gt; {</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">            while (mediaPlayer != null) {</span>
+<span class="pc bpc" id="L106" title="2 of 4 branches missed.">                if (!isSeeking &amp;&amp; mediaPlayer.isPlaying()) {</span>
+<span class="nc" id="L107">                    seekBar.setProgress(mediaPlayer.getCurrentPosition());</span>
+                }
+                try {
+<span class="fc" id="L110">                    Thread.sleep(500);</span>
+<span class="nc" id="L111">                } catch (InterruptedException e) {</span>
+<span class="nc" id="L112">                    e.printStackTrace();</span>
+<span class="pc" id="L113">                }</span>
+            }
+<span class="fc" id="L115">        }).start();</span>
+<span class="fc" id="L116">    }</span>
+
+    @Override
+    protected void onDestroy() {
+<span class="fc" id="L120">        super.onDestroy();</span>
+<span class="pc bpc" id="L121" title="1 of 2 branches missed.">        if (mediaPlayer != null) {</span>
+<span class="fc" id="L122">            mediaPlayer.release();</span>
+<span class="fc" id="L123">            mediaPlayer = null;</span>
+        }
+<span class="fc" id="L125">    }</span>
+
+    private void showJoinSessionDialog() {
+<span class="fc" id="L128">        AlertDialog.Builder builder = new AlertDialog.Builder(this);</span>
+<span class="fc" id="L129">        builder.setTitle(&quot;Join a Session&quot;);</span>
+
+        // Set up the input field
+<span class="fc" id="L132">        final EditText input = new EditText(this);</span>
+<span class="fc" id="L133">        input.setHint(&quot;Enter Session ID&quot;);</span>
+<span class="fc" id="L134">        builder.setView(input);</span>
+
+        // Set up the buttons
+<span class="fc" id="L137">        builder.setPositiveButton(&quot;Join&quot;, (dialog, which) -&gt; {</span>
+<span class="fc" id="L138">            String sessionId = input.getText().toString().trim();</span>
+<span class="pc bpc" id="L139" title="1 of 2 branches missed.">            if (sessionId.isEmpty()) {</span>
+<span class="nc" id="L140">                Toast.makeText(this, &quot;Session ID cannot be empty&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L141">                showJoinSessionDialog(); // Re-show the dialog if input is empty</span>
+            } else {
+<span class="fc" id="L143">                initializeWebSocket(sessionId);</span>
+            }
+<span class="fc" id="L145">        });</span>
+
+<span class="fc" id="L147">        builder.setNegativeButton(&quot;Cancel&quot;, (dialog, which) -&gt; {</span>
+<span class="nc" id="L148">            dialog.cancel();</span>
+<span class="nc" id="L149">            finish(); // Close the activity if the user cancels</span>
+<span class="nc" id="L150">        });</span>
+
+<span class="fc" id="L152">        builder.show();</span>
+<span class="fc" id="L153">    }</span>
+
+    private void initializeWebSocket(String sessionId) {
+<span class="fc" id="L156">        loadSong(currentSongID);</span>
+<span class="fc" id="L157">        displaySongData(currentSongID);</span>
+
+<span class="fc" id="L159">        seekBar.setEnabled(true);</span>
+
+        // Initialize the WebSocket client
+<span class="fc" id="L162">        webSocketClient = new ListenSessionWebSocketClient(mediaPlayer, sessionId);</span>
+<span class="fc" id="L163">        textStatus.setText(&quot;Connected to session: &quot; + sessionId);</span>
+
+        // Enable playback controls
+<span class="fc" id="L166">        playButton.setEnabled(true);</span>
+<span class="fc" id="L167">        pauseButton.setEnabled(true);</span>
+<span class="fc" id="L168">        seekBar.setEnabled(true);</span>
+<span class="fc" id="L169">    }</span>
+
+    private void loadSong(String songId){
+<span class="fc" id="L172">        String mp3URL = URL + songId + &quot;/data&quot;;</span>
+        try {
+<span class="fc" id="L174">            mediaPlayer.setDataSource(mp3URL);</span>
+//            mediaPlayer.setOnPreparedListener(mp -&gt; {
+//                //start playback or update UI here if needed
+//                playButton.setEnabled(true);
+//            });
+<span class="fc" id="L179">            mediaPlayer.prepareAsync();</span>
+<span class="nc" id="L180">        } catch (IOException e) {</span>
+<span class="nc" id="L181">            throw new RuntimeException(e);</span>
+<span class="fc" id="L182">        }</span>
+<span class="fc" id="L183">    }</span>
+
+    private void displaySongData(String songId) {
+<span class="fc" id="L186">        JsonObjectRequest jsonObjReq = new JsonObjectRequest(</span>
+                Request.Method.GET,
+                URL + songId,
+                null,
+<span class="fc" id="L190">                new Response.Listener&lt;JSONObject&gt;() {</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="fc" id="L193">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                        try{
+<span class="fc" id="L195">                            JSONObject songObj = response.getJSONObject(&quot;song&quot;);</span>
+<span class="fc" id="L196">                            String songName = songObj.getString(&quot;title&quot;);</span>
+<span class="fc" id="L197">                            JSONObject artistObj = songObj.getJSONObject(&quot;artistId&quot;);</span>
+<span class="fc" id="L198">                            String artistUsername = &quot; by &quot; + artistObj.getString(&quot;username&quot;);</span>
+<span class="fc" id="L199">                            String titleAndName = songName + artistUsername;</span>
+<span class="fc" id="L200">                            sessionSongPlaying.setText(titleAndName);</span>
+<span class="nc" id="L201">                        }catch(Exception e){</span>
+<span class="nc" id="L202">                            e.printStackTrace();</span>
+<span class="fc" id="L203">                        }</span>
+<span class="fc" id="L204">                    }</span>
+                },
+<span class="fc" id="L206">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L209">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L210">                    }</span>
+                }
+        );
+
+<span class="fc" id="L214">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonObjReq);</span>
+<span class="fc" id="L215">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>
